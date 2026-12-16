@@ -147,7 +147,7 @@ def test_docker_publish_syncs_readme_to_dockerhub_safely() -> None:
     content = _read_workflow(WorkflowTestConstants.DOCKER_PUBLISH_WORKFLOW)
 
     assert "dockerhub-readme:" in content
-    assert "peter-evans/dockerhub-description@v4" in content
+    assert "peter-evans/dockerhub-description@v5" in content
     assert "readme-filepath: ./README.md" in content
     assert "enable-url-completion: true" in content
     match = re.search(r'^\s+short-description:\s*"([^"]+)"\s*$', content, re.MULTILINE)
