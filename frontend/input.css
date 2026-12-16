@@ -732,6 +732,27 @@ html:not(.dark) .select-dark {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  /* Icon system utilities (Redesign Phase 0) */
+  .icon {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .icon-sm {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .icon-md {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .icon-lg {
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
 /* ========================================================================= */
@@ -981,4 +1002,41 @@ html:not(.dark) .select-dark {
   .ui-chapter-row-controls {
     flex-wrap: nowrap;
   }
+}
+
+/* ========================================================================= */
+/* Phase 6: Keyboard Skip Link                                               */
+/* ========================================================================= */
+.ui-skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(var(--rgb-accent));
+  background-color: rgb(var(--rgb-elevated));
+  color: rgb(var(--rgb-text-primary));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: var(--shadow-elevated);
+  transform: translateY(calc(-100% - 1.25rem));
+  transition: transform var(--motion-fast) var(--ease-ui);
+}
+
+.ui-skip-link:focus,
+.ui-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid rgb(var(--rgb-accent));
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
 }

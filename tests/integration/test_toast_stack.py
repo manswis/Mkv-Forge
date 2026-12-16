@@ -82,7 +82,13 @@ class TestFloatingToastStack:
         }}));
         process.exit(0);
         """
-        proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        proc = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
         out = json.loads(proc.stdout)
         assert out["defaultPlaceholder"] == "Search files, movies, shows…"
         assert out["countPlaceholder"] == "Search 389 files…"
@@ -149,7 +155,13 @@ class TestFloatingToastStack:
         }}));
         process.exit(0);
         """
-        proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        proc = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
         out = json.loads(proc.stdout)
         assert out["emptyMsg"] is None and out["nullMsg"] is None
         assert out["unknownType"] == "info"

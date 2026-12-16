@@ -225,7 +225,7 @@ class TestEditorRedesignAndBatchFrontend:
         assert "Per-Track Fine-Tuning" not in html
 
         # Inline language + expandable Flags drawer live inside Section 2 Tracks
-        tracks_start = html.index("SECTION 2: Tracks Inspector")
+        tracks_start = html.index("SECTION 2: Tracks")
         att_start = html.index("SECTION 2b: Attachments Inspector", tracks_start)
         tracks_html = html[tracks_start:att_start]
         assert 'x-model="row.track.language"' in tracks_html

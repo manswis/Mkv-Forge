@@ -219,6 +219,52 @@ class TestMediaFileRepository:
             "Gamma.mp4",
         ]
 
+    def test_locate_file_position_matches_listing_order_and_filters(
+        self, db_manager: DatabaseManager
+    ) -> None:
+        repo = MediaFileRepository(db_manager)
+        alpha = repo.upsert(_sample_record("movies/Alpha.mkv", folder="/movies", size_bytes=40))
+        bravo = repo.upsert(_sample_record("movies/Bravo.mkv", folder="/movies", size_bytes=10))
+        charlie = repo.upsert(_sample_record("movies/Charlie.mkv", folder="/movies", size_bytes=30))
+        delta = repo.upsert(_sample_record("movies/Delta.mkv", folder="/movies", size_bytes=20))
+        repo.upsert(_sample_record("shows/Other.mkv", folder="/shows", size_bytes=99))
+
+        located = repo.locate_file_position(
+            filepath="movies/Charlie.mkv",
+            folder="/movies",
+            sort="filename",
+            order="asc",
+        )
+        assert located == (charlie, 2)
+
+        page_rows, total = repo.list_files(
+            folder="/movies",
+            sort="filename",
+            order="asc",
+            page=2,
+            limit=2,
+        )
+        assert total == 4
+        assert [row["id"] for row in page_rows] == [charlie, delta]
+
+        by_size = repo.locate_file_position(
+            filepath="movies/Bravo.mkv",
+            folder="/movies",
+            sort="size_bytes",
+            order="desc",
+        )
+        assert by_size == (bravo, 3)
+        assert repo.locate_file_position(
+            filepath="shows/Other.mkv",
+            folder="/movies",
+        ) is None
+        assert repo.locate_file_position(
+            filepath="movies/Delta.mkv",
+            folder="/movies",
+            q="Alpha",
+        ) is None
+        assert alpha != delta
+
     def test_scan_index_and_deletions(self, db_manager: DatabaseManager) -> None:
         repo = MediaFileRepository(db_manager)
         id1 = repo.upsert(_sample_record("a.mkv", folder="/", mtime=10.5, size_bytes=123))

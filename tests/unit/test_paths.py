@@ -15,6 +15,7 @@ from app.utils.paths import (
     extract_folder,
     is_mkvforge_temp_file,
     is_supported_media_file,
+    normalize_storage_filepath,
     resolve_keep_both_path,
     resolve_mp4_replace_target,
     resolve_save_as_target,
@@ -99,6 +100,27 @@ class TestRelativeAndFolderHelpers:
         assert extract_folder(rel_nested) == "/Movies/English"
         assert rel_root == "RootMovie.mkv"
         assert extract_folder(rel_root) == "/"
+
+    def test_normalize_storage_filepath_handles_absolute_and_relative_forms(
+        self, tmp_path: Path
+    ) -> None:
+        storage = tmp_path / "storage"
+        storage.mkdir()
+        target = storage / "Movies" / "Dune.mkv"
+
+        assert (
+            normalize_storage_filepath(str(target), storage) == "Movies/Dune.mkv"
+        )
+        assert normalize_storage_filepath("Movies/Dune.mkv", storage) == "Movies/Dune.mkv"
+        assert normalize_storage_filepath("/Movies/Dune.mkv", storage) == "Movies/Dune.mkv"
+        assert (
+            normalize_storage_filepath("Movies\\Dune.mkv", storage) == "Movies/Dune.mkv"
+        )
+        assert normalize_storage_filepath("  ", storage) == ""
+
+        # Absolute paths outside storage stay intact so safety validation rejects them.
+        outside = str(tmp_path / "outside" / "secret.mkv")
+        assert normalize_storage_filepath(outside, storage) == outside.replace("\\", "/")
 
 
 class TestMediaAndTempFilePredicates:

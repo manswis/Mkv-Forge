@@ -43,7 +43,7 @@
       } catch (_e) { }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/app.css?v=0.1.0-p19.13" />
+  <link rel="stylesheet" href="/static/css/app.css?v=0.1.0-p19.14" />
   <script defer src="/static/js/constants.js?v=0.1.0-p19.29"></script>
   <script defer src="/static/js/theme.js?v=0.1.0-p17.1"></script>
   <script defer src="/static/js/i18n.js?v=0.1.0-p12.2"></script>
@@ -68,7 +68,8 @@
   <script defer src="/static/js/templates_controller.js?v=0.1.0-p19.3"></script>
   <script defer src="/static/js/system_metrics_controller.js?v=0.1.0-p19.2"></script>
   <script defer src="/static/js/upload_controller.js?v=0.1.0-p19.6"></script>
-  <script defer src="/static/js/app.js?v=0.1.0-p19.32"></script>
+  <script defer src="/static/js/focus_manager.js?v=0.1.0-p19.1"></script>
+  <script defer src="/static/js/app.js?v=0.1.0-p19.34"></script>
   <script defer src="/static/js/alpine.min.js?v=0.1.0-p12.2"></script>
 </head>
 
@@ -76,6 +77,8 @@
   class="min-h-dvh bg-canvas text-ink-primary font-sans antialiased selection:bg-accent/30 selection:text-ink-primary">
   <div x-data="mkvForgeApp()" class="flex flex-col md:flex-row"
     :class="showLibraryViewport ? 'h-dvh overflow-hidden' : 'min-h-dvh'">
+    <a href="#main-content" class="ui-skip-link" @click="skipToMain($event)">Skip to main content</a>
+
     <!-- =================================================================== -->
     <!-- Desktop Sidebar (md and above: slim 220px)                          -->
     <!-- =================================================================== -->
@@ -94,7 +97,8 @@
 
       <nav class="flex-1 space-y-0.5 px-2.5 py-3" aria-label="Primary navigation">
         <button type="button" @click="navigate(C.ROUTES.LIBRARY)" class="ui-nav-item"
-          :class="(route === C.ROUTES.LIBRARY || route === C.ROUTES.EDITOR) ? 'ui-nav-item-active' : ''">
+          :class="(route === C.ROUTES.LIBRARY || route === C.ROUTES.EDITOR) ? 'ui-nav-item-active' : ''"
+          :aria-current="(route === C.ROUTES.LIBRARY || route === C.ROUTES.EDITOR) ? 'page' : 'false'">
           <span class="flex items-center gap-2.5">
             <svg class="h-4 w-4 shrink-0"
               :class="(route === C.ROUTES.LIBRARY || route === C.ROUTES.EDITOR) ? 'text-accent' : 'text-ink-muted'"
@@ -122,7 +126,8 @@
         </button>
 
         <button type="button" @click="navigate(C.ROUTES.JOBS)" class="ui-nav-item"
-          :class="route === C.ROUTES.JOBS ? 'ui-nav-item-active' : ''">
+          :class="route === C.ROUTES.JOBS ? 'ui-nav-item-active' : ''"
+          :aria-current="route === C.ROUTES.JOBS ? 'page' : 'false'">
           <span class="flex items-center gap-2.5">
             <svg class="h-4 w-4 shrink-0" :class="route === C.ROUTES.JOBS ? 'text-accent' : 'text-ink-muted'"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -325,7 +330,8 @@
             class="ui-menu-panel bg-elevated border border-default shadow-elevated absolute right-0 top-12 z-40 max-h-[calc(100dvh-5rem)] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto">
             <!-- Primary Navigation Links (Before Any Other Item) -->
             <button type="button" role="menuitem" @click="scanMenuOpen = false; navigate(C.ROUTES.LIBRARY)"
-              class="ui-menu-item" :class="route === C.ROUTES.LIBRARY ? 'ui-menu-item-active' : ''">
+              class="ui-menu-item" :class="route === C.ROUTES.LIBRARY ? 'ui-menu-item-active' : ''"
+              :aria-current="(route === C.ROUTES.LIBRARY || route === C.ROUTES.EDITOR) ? 'page' : 'false'">
               <span class="flex items-center gap-2.5">
                 <svg class="h-4 w-4 shrink-0" :class="route === C.ROUTES.LIBRARY ? 'text-accent' : 'text-ink-muted'"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -338,7 +344,8 @@
             </button>
 
             <button type="button" role="menuitem" @click="scanMenuOpen = false; navigate(C.ROUTES.JOBS)"
-              class="ui-menu-item" :class="route === C.ROUTES.JOBS ? 'ui-menu-item-active' : ''">
+              class="ui-menu-item" :class="route === C.ROUTES.JOBS ? 'ui-menu-item-active' : ''"
+              :aria-current="route === C.ROUTES.JOBS ? 'page' : 'false'">
               <span class="flex items-center gap-2.5">
                 <svg class="h-4 w-4 shrink-0" :class="route === C.ROUTES.JOBS ? 'text-accent' : 'text-ink-muted'"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -355,7 +362,8 @@
             </button>
 
             <button type="button" role="menuitem" @click="scanMenuOpen = false; navigate(C.ROUTES.DASHBOARD)"
-              class="ui-menu-item" :class="route === C.ROUTES.DASHBOARD ? 'ui-menu-item-active' : ''">
+              class="ui-menu-item" :class="route === C.ROUTES.DASHBOARD ? 'ui-menu-item-active' : ''"
+              :aria-current="route === C.ROUTES.DASHBOARD ? 'page' : 'false'">
               <span class="flex items-center gap-2.5">
                 <svg class="h-4 w-4 shrink-0" :class="route === C.ROUTES.DASHBOARD ? 'text-accent' : 'text-ink-muted'"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -587,7 +595,7 @@
           <button type="button" @click="dismissToast(t.id)"
             class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-ui-sm text-ink-muted transition hover:bg-[var(--color-hover-fill)] hover:text-ink-primary"
             aria-label="Dismiss notification">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
           <span class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left animate-toast-progress" :class="{
               'bg-[var(--color-status-ok)]': t.type === 'success',
@@ -601,7 +609,7 @@
     <!-- =================================================================== -->
     <!-- Main Content Viewport (with bottom scroll clearance for Pill + Bar) -->
     <!-- =================================================================== -->
-    <main class="flex-1 min-w-0 md:pl-[220px]"
+    <main id="main-content" tabindex="-1" class="flex-1 min-w-0 md:pl-[220px]"
       :class="showLibraryViewport ? 'flex min-h-0 flex-col overflow-hidden pb-safe md:pb-0' : ''">
       <!-- Mobile Pull-to-Refresh Indicator (touch viewports only) -->
       <div aria-live="polite" class="flex shrink-0 items-center justify-center overflow-hidden md:hidden"
@@ -1232,6 +1240,70 @@
               </template>
             </div>
           </div>
+
+          <!-- Watch Folders & Quick Templates (Auto-Process Command Strip) -->
+          <div x-show="!hasLibraryEmptyState" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Watch Folders -->
+            <div class="ui-panel p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="ui-section-title">Watch Folders</h2>
+                <button type="button" @click="openSettings(C.SETTINGS_SECTIONS.AUTOMATION)"
+                  class="ui-btn ui-btn-sm ui-btn-secondary">
+                  Configure →
+                </button>
+              </div>
+              <div class="ui-list-group">
+                <div x-if="inboxState.rules.length === 0" class="p-6 text-center text-xs text-ink-muted">
+                  No watch folders configured. Set up directories to auto-process new media.
+                </div>
+                <template x-for="folder in inboxState.rules" :key="folder.template_id || folder.path">
+                  <button type="button"
+                    class="group ui-row flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+                      <span class="truncate text-xs font-medium text-ink-primary"
+                        x-text="folder.folder_path || folder.path"></span>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1 text-right">
+                      <span class="ui-tag ui-num font-mono text-[11px]"
+                        :class="folder.enabled ? 'ui-status ui-status-ok' : 'ui-tag'"
+                        x-text="folder.enabled ? 'Active' : 'Paused'"></span>
+                      <span class="ui-num font-mono text-[11px] text-ink-muted"
+                        x-text="(folder.processed_today || 0) + ' today'"></span>
+                    </div>
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <!-- Quick Templates -->
+            <div class="ui-panel p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="ui-section-title">Quick Templates</h2>
+                <button type="button" @click="openSettings(C.SETTINGS_SECTIONS.TEMPLATES)"
+                  class="ui-btn ui-btn-sm ui-btn-secondary">
+                    Manage →
+                  </button>
+              </div>
+              <div class="ui-list-group">
+                <div x-if="batchTemplates.length === 0" class="p-6 text-center text-xs text-ink-muted">
+                  No saved templates. Create reusable processing jobs in Settings.
+                </div>
+                <template x-for="tpl in batchTemplates" :key="tpl.template_id">
+                  <button type="button" @click="applyBatchTemplate(tpl.template_id)"
+                    class="group ui-row flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-inset"></span>
+                      <span class="truncate text-xs font-medium text-ink-primary" x-text="tpl.name"></span>
+                    </div>
+                    <span class="text-xs text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-accent"
+                      aria-hidden="true">→</span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+
         </section>
 
         <!-- =============================================================== -->
@@ -1990,8 +2062,9 @@
                     @touchstart.passive="startFileLongPress(file, $event)"
                     @touchmove.passive="moveFileLongPress($event)" @touchend="endFileLongPress()"
                     @touchcancel="endFileLongPress()"
+                    :data-file-id="file.id"
                     class="ui-touch-tile select-none group relative flex min-h-[152px] min-w-0 flex-col overflow-hidden rounded-ui-lg border transition duration-150"
-                    :class="isFileBusy(file) ? 'border-accent/60 bg-accent/[0.06] shadow-panel' : (isFileSelected(file.id) ? 'border-accent bg-accent/[0.08] shadow-panel' : 'border-subtle bg-surface shadow-panel hover:border-default hover:shadow-elevated')">
+                    :class="[isFileBusy(file) ? 'border-accent/60 bg-accent/[0.06] shadow-panel' : (isFileSelected(file.id) ? 'border-accent bg-accent/[0.08] shadow-panel' : 'border-subtle bg-surface shadow-panel hover:border-default hover:shadow-elevated'), highlightedFileId === file.id ? 'ring-2 ring-inset ring-accent/70 border-accent/70' : '']">
                     <!-- Top-Left Selection Checkbox (hidden while file is processing or scanning; pointer-events-none when hidden on desktop) -->
                     <label x-show="!isFileLocked(file)"
                       class="absolute left-2 top-2 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-ui-sm transition"
@@ -2144,8 +2217,9 @@
                     @touchstart.passive="startFileLongPress(file, $event)"
                     @touchmove.passive="moveFileLongPress($event)" @touchend="endFileLongPress()"
                     @touchcancel="endFileLongPress()"
+                    :data-file-id="file.id"
                     class="ui-touch-tile select-none ui-row relative min-w-0 overflow-hidden px-3.5 py-3"
-                    :class="isFileBusy(file) ? 'bg-accent/[0.06]' : (isFileSelected(file.id) ? 'bg-accent/[0.08]' : '')">
+                    :class="[isFileBusy(file) ? 'bg-accent/[0.06]' : (isFileSelected(file.id) ? 'bg-accent/[0.08]' : ''), highlightedFileId === file.id ? 'ring-2 ring-inset ring-accent/70' : '']">
                     <div class="flex min-w-0 items-start gap-2.5">
                       <input x-show="mobileSelectMode || selectedFileCount > 0" type="checkbox"
                         :checked="isFileSelected(file.id)" :disabled="isFileLocked(file)"
@@ -2285,7 +2359,8 @@
                   <tbody class="divide-y divide-[var(--color-border-subtle)]">
                     <template x-for="file in files" :key="file.id">
                       <tr @contextmenu.prevent="openFileContextMenu(file, $event)" class="ui-row"
-                        :class="isFileBusy(file) ? 'bg-accent/[0.06]' : (isFileSelected(file.id) ? 'bg-accent/[0.08]' : '')">
+                        :data-file-id="file.id"
+                        :class="[isFileBusy(file) ? 'bg-accent/[0.06]' : (isFileSelected(file.id) ? 'bg-accent/[0.08]' : ''), highlightedFileId === file.id ? 'ring-2 ring-inset ring-accent/70 bg-accent/[0.08]' : '']">
                         <td class="pl-3.5 pr-1 py-3 align-top">
                           <input type="checkbox" :checked="isFileSelected(file.id)" :disabled="isFileLocked(file)"
                             @change="toggleFileSelection(file.id)" :aria-label="`Select ${file.filename}`"
@@ -2587,7 +2662,7 @@
                 </button>
                 <button type="button" @click="requestCloseEditor('button')" :title="editorBackLabel" aria-label="Close File Editor"
                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-                  ✕
+                  <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </button>
               </div>
             </div>
@@ -2692,7 +2767,7 @@
             </div>
           </div>
 
-          <!-- Editor Body (Inspector Sections: Metadata Cleanup, Tracks, Attachments, Output, Advanced) -->
+          <!-- Editor Body (Metadata Cleanup, Tracks, Attachments, Output, Advanced) -->
           <template x-if="!editorLoading && editor && editorFile">
             <fieldset :disabled="isEditorFileBusy" class="min-w-0 space-y-5 disabled:opacity-60">
               <!-- ======================================================= -->
@@ -2810,7 +2885,7 @@
               </div>
 
               <!-- ======================================================= -->
-              <!-- SECTION 2: Tracks Inspector (+ Add / Convert & [NEW])   -->
+              <!-- SECTION 2: Tracks (+ Add / Convert & [NEW])             -->
               <!-- ======================================================= -->
               <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -2819,7 +2894,7 @@
                     <span class="ui-num font-mono text-xs text-ink-muted"
                       x-text="`${editorKeptTrackCount} kept`"></span>
                     <span x-show="editorFile.has_ac3_eac3 && !editor.audioFix.enabled" class="ui-status ui-status-ok">
-                      Dolby Ready
+                      Dolby Audio Present
                     </span>
                   </div>
 
@@ -2858,7 +2933,7 @@
                           <span class="text-xs font-semibold text-ink-primary">Add / Convert Track</span>
                           <button type="button" @click="addAudioMenuOpen = false" aria-label="Close track actions"
                             class="inline-flex h-7 w-7 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-xs text-ink-secondary">
-                            ✕
+                            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                           </button>
                         </div>
                         <!-- Section 1: Convert Existing Audio (Source-Aware Top Recommendations + Custom) -->
@@ -2945,7 +3020,7 @@
                   </label>
                 </div>
 
-                <!-- Hairline-Divided Track Inspector Rows -->
+                <!-- Hairline-Divided Track Rows -->
                 <div class="ui-list-group">
                   <template x-for="row in editorDisplayTracks" :key="row.key">
                     <div class="min-w-0">
@@ -3076,8 +3151,8 @@
 
                       <!-- Real Source Track Row -->
                       <template x-if="!row.isVirtual && !row.isExternal">
-                        <div class="ui-row px-4 py-3.5"
-                          :class="(!row.track.enabled || row.isDroppedByAudioFix) ? 'opacity-50' : ''">
+                        <div class="ui-row px-4"
+                          :class="(!row.track.enabled || row.isDroppedByAudioFix) ? 'py-2 opacity-50' : 'py-3.5'">
                           <div class="flex items-start gap-3">
                             <input type="checkbox" :checked="row.track.enabled && !row.isDroppedByAudioFix"
                               :disabled="row.isDroppedByAudioFix" @change="toggleTrackEnabled(row.track)"
@@ -3088,7 +3163,7 @@
                                 <span class="ui-tag font-mono text-ink-primary"
                                   x-text="Ed.formatTrackBadge(row.track)"></span>
                                 <span
-                                  x-show="(row.track.type === 'video' || row.track.type === 'audio') && row.track.size_bytes > 0"
+                                  x-show="row.track.enabled && !row.isDroppedByAudioFix && (row.track.type === 'video' || row.track.type === 'audio') && row.track.size_bytes > 0"
                                   class="ui-num font-mono text-xs text-ink-secondary"
                                   x-text="Fmt.formatBytes(row.track.size_bytes)"></span>
                                 <span x-show="row.isDroppedByAudioFix" class="ui-status ui-status-err">
@@ -3099,26 +3174,26 @@
                                   Demoted (non-default)
                                 </span>
                                 <span
-                                  x-show="!row.isDroppedByAudioFix && !row.isDemotedByNewDolby && row.track.default_track"
+                                  x-show="row.track.enabled && !row.isDroppedByAudioFix && !row.isDemotedByNewDolby && row.track.default_track"
                                   class="ui-status ui-status-ok">
                                   Default
                                 </span>
-                                <span x-show="row.track.forced_track" class="ui-tag">
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.forced_track" class="ui-tag">
                                   Forced
                                 </span>
-                                <span x-show="row.track.flag_hearing_impaired" class="ui-tag">
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.flag_hearing_impaired" class="ui-tag">
                                   SDH / HI
                                 </span>
-                                <span x-show="row.track.flag_commentary" class="ui-tag">
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.flag_commentary" class="ui-tag">
                                   Commentary
                                 </span>
-                                <span x-show="row.track.flag_original" class="ui-tag">
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.flag_original" class="ui-tag">
                                   Original
                                 </span>
-                                <span x-show="row.track.flag_visual_impaired" class="ui-tag">
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.flag_visual_impaired" class="ui-tag">
                                   AD
                                 </span>
-                                <span x-show="row.track.enabled && row.track.convert_to_srt"
+                                <span x-show="row.track.enabled && !row.isDroppedByAudioFix && row.track.convert_to_srt"
                                   class="ui-status ui-status-info font-mono">
                                   → SRT
                                 </span>
@@ -3160,6 +3235,15 @@
                                       </template>
                                     </optgroup>
                                   </select>
+                                  <div x-show="row.track.type === 'audio' && row.track.enabled && !row.isDroppedByAudioFix"
+                                    class="flex items-center gap-1">
+                                    <span class="text-xs text-ink-muted whitespace-nowrap">Sync:</span>
+                                    <input type="number" x-model="row.track.sync_delay_ms"
+                                      :aria-label="`Sync delay (ms) for track ${row.track.id}`"
+                                      min="-9999" max="9999" step="1"
+                                      class="ui-input h-7 min-w-[64px] w-[64px] py-0.5 px-2 text-xs font-mono text-center" />
+                                    <span class="text-xs text-ink-muted">ms</span>
+                                  </div>
                                   <button type="button" @click="toggleTrackFlagsDrawer(row.track)"
                                     :aria-expanded="row.track.flagsOpen ? 'true' : 'false'"
                                     :aria-label="`Toggle flags for track ${row.track.id}`"
@@ -3172,7 +3256,7 @@
                                 </div>
                               </div>
 
-                              <div class="relative">
+                              <div x-show="row.track.enabled && !row.isDroppedByAudioFix" class="relative">
                                 <input type="text" x-model="row.track.track_name"
                                   :disabled="!row.track.enabled || row.isDroppedByAudioFix"
                                   placeholder="Track name (optional)"
@@ -3284,8 +3368,9 @@
                               </div>
                             </div>
 
-                            <!-- Up/Down Reorder Buttons -->
-                            <div class="flex shrink-0 flex-col gap-1">
+                            <!-- Up/Down Reorder Buttons (kept tracks only) -->
+                            <div x-show="row.track.enabled && !row.isDroppedByAudioFix"
+                              class="flex shrink-0 flex-col gap-1">
                               <button type="button" @click="moveEditorTrackItem(row.orderKey, -1)"
                                 :disabled="!row.canMoveUp" aria-label="Move track up"
                                 class="inline-flex h-7 w-7 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-xs text-ink-secondary transition hover:border-default hover:text-ink-primary disabled:opacity-30">
@@ -3935,7 +4020,7 @@
                       <button type="button" @click="deleteHistoryItem(job.id)" :disabled="isDeletingHistory(job.id)"
                         aria-label="Remove job from history" title="Remove from history"
                         class="inline-flex h-7 w-7 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-xs text-ink-muted transition hover:border-[var(--color-status-err-border)] hover:bg-[var(--color-status-err-bg)] hover:text-[var(--color-status-err)] disabled:opacity-40">
-                        ✕
+                        <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                       </button>
                     </div>
                   </div>
@@ -4062,12 +4147,6 @@
                                 viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path
                                   d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z">
-                                </path>
-                              </svg>
-                              <svg x-show="sec.id === C.SETTINGS_SECTIONS.AUDIO_TRACKS" class="h-3.5 w-3.5"
-                                viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path
-                                  d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z">
                                 </path>
                               </svg>
                               <svg x-show="sec.id === C.SETTINGS_SECTIONS.OUTPUT_METADATA" class="h-3.5 w-3.5"
@@ -5036,11 +5115,11 @@
                   <!-- CATEGORY 2: MEDIA & REMUXING                              -->
                   <!-- ========================================================= -->
                   <div class="space-y-2.5"
-                    :class="(activeSettingsSection === C.SETTINGS_SECTIONS.PLAYBACK_PROFILE || activeSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS || activeSettingsSection === C.SETTINGS_SECTIONS.OUTPUT_METADATA || activeSettingsSection === C.SETTINGS_SECTIONS.TEMPLATES) ? 'md:block' : 'md:hidden'">
+                    :class="(activeSettingsSection === C.SETTINGS_SECTIONS.PLAYBACK_PROFILE || activeSettingsSection === C.SETTINGS_SECTIONS.OUTPUT_METADATA || activeSettingsSection === C.SETTINGS_SECTIONS.TEMPLATES || activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION) ? 'md:block' : 'md:hidden'">
                     <p class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">Media &amp; Remuxing
                     </p>
 
-                    <!-- Section 2A: Sound System & Playback Profile (Global Household Setting) -->
+                    <!-- Section 2A: Sound System & Defaults (Unified: system + derived audio defaults + naming) -->
                     <div class="ui-panel overflow-hidden"
                       :class="activeSettingsSection === C.SETTINGS_SECTIONS.PLAYBACK_PROFILE ? 'md:block' : 'md:hidden'">
                       <button type="button" @click="toggleMobileSettingsSection(C.SETTINGS_SECTIONS.PLAYBACK_PROFILE)"
@@ -5056,7 +5135,7 @@
                             </svg>
                           </span>
                           <div class="min-w-0">
-                            <p class="text-xs font-semibold text-ink-primary">Sound System &amp; Profile</p>
+                            <p class="text-xs font-semibold text-ink-primary">Sound System &amp; Defaults</p>
                             <p class="truncate text-xs text-ink-secondary"
                               x-text="PP.formatProfileSummary(settingsProfileDraft)"></p>
                           </div>
@@ -5068,13 +5147,13 @@
                         </svg>
                       </button>
 
-                      <div class="border-t border-subtle p-3 space-y-4 sm:p-4 md:border-t-0 md:p-5"
+                      <div class="border-t border-subtle p-3 space-y-5 sm:p-4 md:border-t-0 md:p-5"
                         :class="[activeSettingsSection === C.SETTINGS_SECTIONS.PLAYBACK_PROFILE ? 'md:block' : 'md:hidden', mobileSettingsSection === C.SETTINGS_SECTIONS.PLAYBACK_PROFILE ? 'block' : 'hidden']">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                           <div class="min-w-0">
-                            <h2 class="ui-section-title">Sound System &amp; Playback Profile</h2>
-                            <p class="ui-meta mt-0.5">Drives compatibility alerts and conversion defaults with zero
-                              re-scanning.</p>
+                            <h2 class="ui-section-title">Sound System &amp; Defaults</h2>
+                            <p class="ui-meta mt-0.5">Tell us what you play on. We suggest conversions and pre-fill audio
+                              choices automatically.</p>
                           </div>
                           <button type="button" x-show="settingsProfileDraft.preset !== 'neutral'"
                             @click="resetSettingsPlaybackProfile()" class="ui-btn ui-btn-sm ui-btn-secondary shrink-0">
@@ -5082,59 +5161,75 @@
                           </button>
                         </div>
 
-                        <!-- Hardware Presets Grid -->
-                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <template x-for="preset in PP.PRESETS" :key="`set-pp-${preset.id}`">
-                            <button type="button" @click="selectSettingsPlaybackPreset(preset.id)"
-                              class="flex flex-col justify-between rounded-ui-md border p-3 text-left transition"
-                              :class="settingsProfileDraft.preset === preset.id ? 'border-accent bg-accent/10 ring-1 ring-accent/40' : 'border-subtle bg-inset hover:border-default'">
-                              <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-ink-primary" x-text="preset.title"></span>
-                                <span class="ui-tag shrink-0 font-mono"
-                                  :class="settingsProfileDraft.preset === preset.id ? 'border-accent/40 bg-accent/15 text-accent' : ''"
-                                  x-text="preset.badge"></span>
-                              </div>
-                              <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary" x-text="preset.description">
-                              </p>
-                            </button>
-                          </template>
-                        </div>
+                        <!-- Block 1: Your System -->
+                        <div class="space-y-2">
+                          <p class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">1 · Your System</p>
 
-                        <!-- Collapsible Customizer & Speaker Test -->
-                        <div class="ui-list-group">
-                          <div>
-                            <button type="button"
-                              @click="settingsProfileDraft.customOpen = !settingsProfileDraft.customOpen"
-                              :aria-expanded="settingsProfileDraft.customOpen ? 'true' : 'false'"
-                              class="ui-row flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
-                              <span class="flex items-center gap-1.5 text-xs font-medium text-ink-primary">
-                                <svg class="h-3.5 w-3.5 text-ink-muted transition-transform duration-150"
-                                  :class="settingsProfileDraft.customOpen ? 'rotate-90 text-accent' : ''"
-                                  viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                  <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"></path>
-                                </svg>
-                                <span>Customize Supported Codecs &amp; Channels</span>
-                              </span>
-                              <span class="truncate font-mono text-xs text-ink-muted"
-                                x-text="PP.formatProfileSummary(settingsProfileDraft)"></span>
-                            </button>
-
-                            <div x-show="settingsProfileDraft.customOpen"
-                              class="border-t border-subtle bg-inset/40 p-4 space-y-4">
-                              <div>
-                                <p class="text-xs font-medium text-ink-secondary">Supported Native Codecs (checked = no
-                                  conversion needed)</p>
-                                <div class="mt-2 flex flex-wrap gap-1.5">
-                                  <template x-for="codec in PP.CODEC_OPTIONS" :key="`set-codec-${codec.key}`">
-                                    <button type="button" @click="toggleSettingsPlaybackCodec(codec.key)"
-                                      class="min-h-[34px] rounded-ui-sm border px-2.5 py-1 text-xs font-medium transition"
-                                      :class="(settingsProfileDraft.supportedCodecs || []).includes(codec.key) ? 'border-accent bg-accent/15 text-accent' : 'border-subtle bg-surface text-ink-secondary hover:border-default hover:text-ink-primary'"
-                                      :title="codec.hint" x-text="codec.label"></button>
-                                  </template>
+                          <!-- Hardware Presets Grid -->
+                          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <template x-for="preset in PP.PRESETS" :key="`set-pp-${preset.id}`">
+                              <button type="button" @click="selectSettingsPlaybackPreset(preset.id)"
+                                class="flex flex-col justify-between rounded-ui-md border p-3 text-left transition"
+                                :class="settingsProfileDraft.preset === preset.id ? 'border-accent bg-accent/10 ring-1 ring-accent/40' : 'border-subtle bg-inset hover:border-default'">
+                                <div class="flex items-center justify-between gap-2">
+                                  <span class="text-xs font-semibold text-ink-primary" x-text="preset.title"></span>
+                                  <span class="ui-tag shrink-0 font-mono"
+                                    :class="settingsProfileDraft.preset === preset.id ? 'border-accent/40 bg-accent/15 text-accent' : ''"
+                                    x-text="preset.badge"></span>
                                 </div>
-                              </div>
+                                <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary" x-text="preset.description">
+                                </p>
+                              </button>
+                            </template>
+                          </div>
 
-                              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <!-- Derived capability summary for the selected system -->
+                          <div x-show="settingsProfileDraft.preset !== 'neutral'"
+                            class="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-ink-secondary">
+                            <span class="min-w-0">
+                              <span class="text-ink-muted">Plays natively:</span>
+                              <span class="font-mono text-ink-primary" x-text="settingsProfileSupportedSummary"></span>
+                            </span>
+                            <span>
+                              <span class="text-ink-muted">Max channels:</span>
+                              <span class="font-mono text-ink-primary" x-text="settingsProfileChannelsLabel"></span>
+                            </span>
+                          </div>
+
+                          <!-- Collapsible Customizer & Speaker Test -->
+                          <div class="ui-list-group">
+                            <div>
+                              <button type="button"
+                                @click="settingsProfileDraft.customOpen = !settingsProfileDraft.customOpen"
+                                :aria-expanded="settingsProfileDraft.customOpen ? 'true' : 'false'"
+                                class="ui-row flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
+                                <span class="flex items-center gap-1.5 text-xs font-medium text-ink-primary">
+                                  <svg class="h-3.5 w-3.5 text-ink-muted transition-transform duration-150"
+                                    :class="settingsProfileDraft.customOpen ? 'rotate-90 text-accent' : ''"
+                                    viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"></path>
+                                  </svg>
+                                  <span>Customize Supported Codecs &amp; Channels</span>
+                                </span>
+                                <span class="truncate font-mono text-xs text-ink-muted"
+                                  x-text="PP.formatProfileSummary(settingsProfileDraft)"></span>
+                              </button>
+
+                              <div x-show="settingsProfileDraft.customOpen"
+                                class="border-t border-subtle bg-inset/40 p-4 space-y-4">
+                                <div>
+                                  <p class="text-xs font-medium text-ink-secondary">Supported Native Codecs (checked = no
+                                    conversion needed)</p>
+                                  <div class="mt-2 flex flex-wrap gap-1.5">
+                                    <template x-for="codec in PP.CODEC_OPTIONS" :key="`set-codec-${codec.key}`">
+                                      <button type="button" @click="toggleSettingsPlaybackCodec(codec.key)"
+                                        class="min-h-[34px] rounded-ui-sm border px-2.5 py-1 text-xs font-medium transition"
+                                        :class="(settingsProfileDraft.supportedCodecs || []).includes(codec.key) ? 'border-accent bg-accent/15 text-accent' : 'border-subtle bg-surface text-ink-secondary hover:border-default hover:text-ink-primary'"
+                                        :title="codec.hint" x-text="codec.label"></button>
+                                    </template>
+                                  </div>
+                                </div>
+
                                 <div>
                                   <p class="text-xs font-medium text-ink-secondary">Max Output Channels</p>
                                   <div class="ui-segmented mt-1.5 flex w-full flex-wrap">
@@ -5148,189 +5243,186 @@
                                     </template>
                                   </div>
                                 </div>
-                                <div>
-                                  <p class="text-xs font-medium text-ink-secondary">Preferred Conversion Target</p>
-                                  <div class="ui-segmented mt-1.5 flex w-full flex-wrap">
-                                    <template x-for="tgt in PP.PREFERRED_TARGET_OPTIONS" :key="`set-tgt-${tgt.codec}`">
-                                      <button type="button"
-                                        :aria-pressed="settingsProfileDraft.preferredCodec === tgt.codec ? 'true' : 'false'"
-                                        @click="setSettingsPlaybackPreferredCodec(tgt.codec)"
-                                        class="ui-segmented-item flex-1 font-mono"
-                                        :class="settingsProfileDraft.preferredCodec === tgt.codec ? 'ui-segmented-item-active' : ''"
-                                        x-text="tgt.label"></button>
-                                    </template>
+                              </div>
+                            </div>
+
+                            <!-- Contextual Action: Generate Speaker Test File -->
+                            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                              <div class="min-w-0">
+                                <p class="text-xs font-semibold text-ink-primary">Verify Your Sound System</p>
+                                <p class="mt-0.5 text-xs text-ink-muted">Generate a short speaker-sweep clip matching your
+                                  hardware.</p>
+                              </div>
+                              <button type="button" @click="openTestMediaModal({ fromProfile: true })"
+                                class="ui-btn ui-btn-sm ui-btn-secondary shrink-0">
+                                Generate Speaker Test File…
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Block 2: What We'll Do Automatically (derived from the system above) -->
+                        <div class="space-y-2">
+                          <p class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">2 · What We'll Do
+                            Automatically</p>
+
+                          <div class="ui-list-group">
+                            <!-- Default Target Codec (derived unless overridden) -->
+                            <div class="space-y-2 px-4 py-3">
+                              <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-xs font-medium text-ink-primary">Default Target Codec</p>
+                                    <span class="ui-tag font-mono" x-text="settingsAudioFormatSourceLabel"></span>
                                   </div>
+                                  <p class="mt-0.5 text-xs text-ink-muted">Pre-selected format when adding audio in File
+                                    Editor &amp; Batch Studio.</p>
                                 </div>
+                                <select :value="userSettings.default_audio_codec"
+                                  @change="setDefaultAudioCodec($event.target.value)" aria-label="Default target codec"
+                                  class="ui-select select-dark w-full sm:w-auto min-w-0">
+                                  <template x-for="opt in C.SETTINGS_OPTIONS.DEFAULT_AUDIO_CODECS" :key="`dac-${opt.id}`">
+                                    <option :value="opt.id" :selected="userSettings.default_audio_codec === opt.id"
+                                      x-text="opt.label"></option>
+                                  </template>
+                                </select>
                               </div>
+                              <p class="text-xs text-ink-secondary" x-text="defaultAudioCodecHelperText"></p>
                             </div>
-                          </div>
 
-                          <!-- Contextual Action: Generate Speaker Test File -->
-                          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                            <div class="min-w-0">
-                              <p class="text-xs font-semibold text-ink-primary">Verify Your Sound System</p>
-                              <p class="mt-0.5 text-xs text-ink-muted">Generate a short speaker-sweep clip matching your
-                                hardware.</p>
-                            </div>
-                            <button type="button" @click="openTestMediaModal({ fromProfile: true })"
-                              class="ui-btn ui-btn-sm ui-btn-secondary shrink-0">
-                              Generate Speaker Test File…
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Section 2B: Audio & Track Defaults -->
-                    <div class="ui-panel overflow-hidden"
-                      :class="activeSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS ? 'md:block' : 'md:hidden'">
-                      <button type="button" @click="toggleMobileSettingsSection(C.SETTINGS_SECTIONS.AUDIO_TRACKS)"
-                        :aria-expanded="mobileSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS ? 'true' : 'false'"
-                        class="ui-row flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left md:hidden">
-                        <div class="flex min-w-0 items-center gap-3">
-                          <span
-                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-[var(--color-status-ok)]">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <path
-                                d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z">
-                              </path>
-                            </svg>
-                          </span>
-                          <div class="min-w-0">
-                            <p class="text-xs font-semibold text-ink-primary">Audio &amp; Track Defaults</p>
-                            <p class="truncate text-xs text-ink-secondary">Preferred language, target codec, quality
-                              tier &amp; Smart Fill</p>
-                          </div>
-                        </div>
-                        <svg class="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150"
-                          :class="mobileSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS ? 'rotate-180 text-accent' : ''"
-                          viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path>
-                        </svg>
-                      </button>
-
-                      <div class="border-t border-subtle p-0 space-y-4 md:border-t-0 md:p-5"
-                        :class="[activeSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS ? 'md:block' : 'md:hidden', mobileSettingsSection === C.SETTINGS_SECTIONS.AUDIO_TRACKS ? 'block' : 'hidden']">
-                        <div class="hidden md:block">
-                          <h2 class="ui-section-title">Audio &amp; Track Defaults</h2>
-                          <p class="ui-meta mt-0.5">Preferred track language, default conversion codec, audio quality
-                            tier, and Smart Fill naming style.</p>
-                        </div>
-
-                        <div
-                          class="ui-list-group rounded-none border-0 shadow-none md:rounded-ui-md md:border md:shadow-panel">
-                          <!-- Preferred Language -->
-                          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                            <div class="min-w-0">
-                              <p class="text-xs font-medium text-ink-primary">Preferred Track Language</p>
-                              <p class="mt-0.5 text-xs text-ink-muted">Default language for imported audio and
-                                subtitles.</p>
-                            </div>
-                            <select :value="userSettings.preferred_language"
-                              @change="updateUserSettings({ preferred_language: $event.target.value })"
-                              aria-label="Preferred track language" class="ui-select select-dark w-auto min-w-[150px]">
-                              <template x-for="lang in Ed.getLanguageOptionsFor(userSettings.preferred_language)"
-                                :key="`preflang-${lang.code}`">
-                                <option :value="lang.code" :selected="userSettings.preferred_language === lang.code"
-                                  x-text="lang.label"></option>
-                              </template>
-                            </select>
-                          </div>
-
-                          <!-- Default Target Codec -->
-                          <div class="space-y-2 px-4 py-3">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                              <div class="min-w-0 flex-1">
-                                <p class="text-xs font-medium text-ink-primary">Default Target Codec</p>
-                                <p class="mt-0.5 text-xs text-ink-muted">Pre-selected format when adding audio in File
-                                  Editor &amp; Batch Studio.</p>
-                              </div>
-                              <select :value="userSettings.default_audio_codec"
-                                @change="setDefaultAudioCodec($event.target.value)" aria-label="Default target codec"
-                                class="ui-select select-dark w-full sm:w-auto min-w-0">
-                                <template x-for="opt in C.SETTINGS_OPTIONS.DEFAULT_AUDIO_CODECS" :key="`dac-${opt.id}`">
-                                  <option :value="opt.id" :selected="userSettings.default_audio_codec === opt.id"
-                                    x-text="opt.label"></option>
-                                </template>
-                              </select>
-                            </div>
-                            <p class="text-xs text-ink-secondary" x-text="defaultAudioCodecHelperText"></p>
-                          </div>
-
-                          <!-- Default Audio Quality -->
-                          <div class="space-y-2.5 px-4 py-3.5">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                              <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                  <p class="text-xs font-medium text-ink-primary">Default Audio Quality</p>
-                                  <span x-show="isDefaultAudioCodecLossless" class="ui-badge ui-badge-ok font-mono">
-                                    Lossless · Bitrate N/A
-                                  </span>
-                                </div>
-                                <p class="mt-0.5 text-xs text-ink-muted"
-                                  x-text="isDefaultAudioCodecLossless ? 'FLAC is always lossless PCM — quality tier applies only when encoding to a lossy codec.' : 'Automatically chooses codec- and channel-appropriate bitrates (1.0 through 7.1).'">
-                                </p>
-                              </div>
-                              <div class="ui-segmented shrink-0 flex flex-wrap"
-                                :class="isDefaultAudioCodecLossless ? 'opacity-50' : ''">
-                                <template x-for="tier in C.SETTINGS_OPTIONS.AUDIO_QUALITY_TIERS"
-                                  :key="`daq-${tier.id}`">
-                                  <button type="button" :disabled="isDefaultAudioCodecLossless"
-                                    :aria-disabled="isDefaultAudioCodecLossless ? 'true' : 'false'"
-                                    :aria-pressed="!isDefaultAudioCodecLossless && effectiveAudioQuality === tier.id ? 'true' : 'false'"
-                                    @click="setDefaultAudioQuality(tier.id)" class="ui-segmented-item"
-                                    :class="[!isDefaultAudioCodecLossless && effectiveAudioQuality === tier.id ? 'ui-segmented-item-active' : '', isDefaultAudioCodecLossless ? 'cursor-not-allowed' : '']"
-                                    x-text="tier.label"></button>
-                                </template>
-                              </div>
-                            </div>
-                            <div
-                              class="rounded-ui-sm border border-subtle bg-inset px-3 py-2 text-xs font-mono text-ink-secondary break-words"
-                              x-text="audioQualityReadout"></div>
-                          </div>
-
-                          <!-- Smart Fill Track Format -->
-                          <div class="space-y-3 px-4 py-3.5">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                              <div class="min-w-0 flex-1">
-                                <p class="text-xs font-medium text-ink-primary">Smart Fill Track Format</p>
-                                <p class="mt-0.5 text-xs text-ink-muted">Naming style used by Smart Fill in the File
-                                  Editor and Batch Studio.</p>
-                              </div>
-                              <select :value="userSettings.smart_fill_track_format"
-                                @change="updateUserSettings({ smart_fill_track_format: $event.target.value })"
-                                aria-label="Smart fill track format"
-                                class="ui-select select-dark w-full sm:w-auto min-w-0">
-                                <template x-for="opt in C.SETTINGS_OPTIONS.SMART_FILL_FORMATS" :key="`sff-${opt.id}`">
-                                  <option :value="opt.id" :selected="userSettings.smart_fill_track_format === opt.id"
-                                    x-text="opt.label">
-                                  </option>
-                                </template>
-                              </select>
-                            </div>
-                            <div class="rounded-ui-sm border border-subtle bg-inset px-3 py-2.5 text-xs space-y-1.5">
-                              <p class="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Live Preview
+                            <!-- Profile conflict warning -->
+                            <div x-show="defaultAudioCodecProfileConflict" x-cloak
+                              class="mx-4 mb-3 rounded-ui-sm border border-[var(--color-status-warn-border)] bg-[var(--color-status-warn-bg)] px-3 py-2.5">
+                              <p class="text-xs text-ink-primary">
+                                <span class="font-semibold"
+                                  x-text="defaultAudioCodecProfileConflict && defaultAudioCodecProfileConflict.codecLabel"></span>
+                                <span> is not listed for </span>
+                                <span class="font-semibold"
+                                  x-text="defaultAudioCodecProfileConflict && defaultAudioCodecProfileConflict.profileLabel"></span>.
+                                Files converted to it may not play on this system.
                               </p>
-                              <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                <div class="flex min-w-0 items-center justify-between gap-2">
-                                  <span class="shrink-0 text-ink-muted">Audio</span>
-                                  <span class="min-w-0 truncate font-mono text-ink-primary"
-                                    x-text="smartFillFormatPreview.audio"></span>
+                              <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <button type="button"
+                                  @click="defaultAudioCodecProfileConflict && setDefaultAudioCodec(defaultAudioCodecProfileConflict.suggestedCodec)"
+                                  class="ui-btn ui-btn-sm ui-btn-secondary">
+                                  Use
+                                  <span
+                                    x-text="defaultAudioCodecProfileConflict && defaultAudioCodecProfileConflict.suggestedLabel"></span>
+                                  instead
+                                </button>
+                                <span class="text-xs text-ink-muted">or keep your override.</span>
+                              </div>
+                            </div>
+
+                            <!-- Default Audio Quality -->
+                            <div class="space-y-2.5 px-4 py-3.5">
+                              <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-xs font-medium text-ink-primary">Default Audio Quality</p>
+                                    <span x-show="isDefaultAudioCodecLossless" class="ui-badge ui-badge-ok font-mono">
+                                      Lossless · Bitrate N/A
+                                    </span>
+                                  </div>
+                                  <p class="mt-0.5 text-xs text-ink-muted"
+                                    x-text="isDefaultAudioCodecLossless ? 'FLAC is always lossless PCM — quality tier applies only when encoding to a lossy codec.' : 'Automatically chooses codec- and channel-appropriate bitrates (1.0 through 7.1).'">
+                                  </p>
                                 </div>
-                                <div class="flex min-w-0 items-center justify-between gap-2">
-                                  <span class="shrink-0 text-ink-muted">Converted</span>
-                                  <span class="min-w-0 truncate font-mono text-accent"
-                                    x-text="smartFillFormatPreview.converted"></span>
+                                <div class="ui-segmented shrink-0 flex flex-wrap"
+                                  :class="isDefaultAudioCodecLossless ? 'opacity-50' : ''">
+                                  <template x-for="tier in C.SETTINGS_OPTIONS.AUDIO_QUALITY_TIERS"
+                                    :key="`daq-${tier.id}`">
+                                    <button type="button" :disabled="isDefaultAudioCodecLossless"
+                                      :aria-disabled="isDefaultAudioCodecLossless ? 'true' : 'false'"
+                                      :aria-pressed="!isDefaultAudioCodecLossless && effectiveAudioQuality === tier.id ? 'true' : 'false'"
+                                      @click="setDefaultAudioQuality(tier.id)" class="ui-segmented-item"
+                                      :class="[!isDefaultAudioCodecLossless && effectiveAudioQuality === tier.id ? 'ui-segmented-item-active' : '', isDefaultAudioCodecLossless ? 'cursor-not-allowed' : '']"
+                                      x-text="tier.label"></button>
+                                  </template>
                                 </div>
-                                <div class="flex min-w-0 items-center justify-between gap-2">
-                                  <span class="shrink-0 text-ink-muted">Video</span>
-                                  <span class="min-w-0 truncate font-mono text-ink-primary"
-                                    x-text="smartFillFormatPreview.video"></span>
+                              </div>
+                              <div
+                                class="rounded-ui-sm border border-subtle bg-inset px-3 py-2 text-xs font-mono text-ink-secondary break-words"
+                                x-text="audioQualityReadout"></div>
+                            </div>
+
+                            <!-- Plain-language outcome -->
+                            <div class="border-t border-subtle px-4 py-3">
+                              <p class="text-xs text-ink-secondary">
+                                <span class="font-medium text-ink-primary">Result:</span>
+                                <span x-text="settingsAudioOutcomeSummary"></span>
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Block 3: Naming & Language -->
+                        <div class="space-y-2">
+                          <p class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">3 · Naming &amp;
+                            Language</p>
+
+                          <div class="ui-list-group">
+                            <!-- Preferred Language -->
+                            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                              <div class="min-w-0">
+                                <p class="text-xs font-medium text-ink-primary">Preferred Track Language</p>
+                                <p class="mt-0.5 text-xs text-ink-muted">Default language for imported audio and
+                                  subtitles.</p>
+                              </div>
+                              <select :value="userSettings.preferred_language"
+                                @change="updateUserSettings({ preferred_language: $event.target.value })"
+                                aria-label="Preferred track language" class="ui-select select-dark w-auto min-w-[150px]">
+                                <template x-for="lang in Ed.getLanguageOptionsFor(userSettings.preferred_language)"
+                                  :key="`preflang-${lang.code}`">
+                                  <option :value="lang.code" :selected="userSettings.preferred_language === lang.code"
+                                    x-text="lang.label"></option>
+                                </template>
+                              </select>
+                            </div>
+
+                            <!-- Smart Fill Track Format -->
+                            <div class="space-y-3 px-4 py-3.5">
+                              <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                  <p class="text-xs font-medium text-ink-primary">Smart Fill Track Format</p>
+                                  <p class="mt-0.5 text-xs text-ink-muted">Naming style used by Smart Fill in the File
+                                    Editor and Batch Studio.</p>
                                 </div>
-                                <div class="flex min-w-0 items-center justify-between gap-2">
-                                  <span class="shrink-0 text-ink-muted">Subtitle</span>
-                                  <span class="min-w-0 truncate font-mono text-ink-primary"
-                                    x-text="smartFillFormatPreview.subtitle"></span>
+                                <select :value="userSettings.smart_fill_track_format"
+                                  @change="updateUserSettings({ smart_fill_track_format: $event.target.value })"
+                                  aria-label="Smart fill track format"
+                                  class="ui-select select-dark w-full sm:w-auto min-w-0">
+                                  <template x-for="opt in C.SETTINGS_OPTIONS.SMART_FILL_FORMATS" :key="`sff-${opt.id}`">
+                                    <option :value="opt.id" :selected="userSettings.smart_fill_track_format === opt.id"
+                                      x-text="opt.label">
+                                    </option>
+                                  </template>
+                                </select>
+                              </div>
+                              <div class="rounded-ui-sm border border-subtle bg-inset px-3 py-2.5 text-xs space-y-1.5">
+                                <p class="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Live Preview
+                                </p>
+                                <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                  <div class="flex min-w-0 items-center justify-between gap-2">
+                                    <span class="shrink-0 text-ink-muted">Audio</span>
+                                    <span class="min-w-0 truncate font-mono text-ink-primary"
+                                      x-text="smartFillFormatPreview.audio"></span>
+                                  </div>
+                                  <div class="flex min-w-0 items-center justify-between gap-2">
+                                    <span class="shrink-0 text-ink-muted">Converted</span>
+                                    <span class="min-w-0 truncate font-mono text-accent"
+                                      x-text="smartFillFormatPreview.converted"></span>
+                                  </div>
+                                  <div class="flex min-w-0 items-center justify-between gap-2">
+                                    <span class="shrink-0 text-ink-muted">Video</span>
+                                    <span class="min-w-0 truncate font-mono text-ink-primary"
+                                      x-text="smartFillFormatPreview.video"></span>
+                                  </div>
+                                  <div class="flex min-w-0 items-center justify-between gap-2">
+                                    <span class="shrink-0 text-ink-muted">Subtitle</span>
+                                    <span class="min-w-0 truncate font-mono text-ink-primary"
+                                      x-text="smartFillFormatPreview.subtitle"></span>
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -5580,13 +5672,173 @@
                         </div>
                       </div>
                     </div>
+
+                    <!-- Section 2E: Watch-Folder Auto-Processing (Inbox Rules) -->
+                    <div class="ui-panel overflow-hidden"
+                      :class="activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'md:block' : 'md:hidden'">
+                      <button type="button" @click="toggleMobileSettingsSection(C.SETTINGS_SECTIONS.AUTOMATION)"
+                        :aria-expanded="mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'true' : 'false'"
+                        class="ui-row flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left md:hidden">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <span
+                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-accent">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path
+                                d="M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z">
+                              </path>
+                            </svg>
+                          </span>
+                          <div class="min-w-0">
+                            <p class="text-xs font-semibold text-ink-primary">Automation</p>
+                            <p class="truncate text-xs text-ink-secondary">Watch-folder auto-processing</p>
+                          </div>
+                        </div>
+                        <svg class="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150"
+                          :class="mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'rotate-180 text-accent' : ''"
+                          viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path>
+                        </svg>
+                      </button>
+
+                      <div class="border-t border-subtle p-3 space-y-4 sm:p-4 md:border-t-0 md:p-5 md:space-y-5"
+                        :class="[activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'md:block' : 'md:hidden', mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'block' : 'hidden']">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="min-w-0">
+                            <h2 class="ui-section-title">Watch-Folder Auto-Processing</h2>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                              Attach a saved Batch Template to a watched folder so newly arrived downloads are processed
+                              automatically after settling.
+                            </p>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" @click="openTemplatesSettingsSection()"
+                              class="ui-btn ui-btn-sm ui-btn-secondary shrink-0">Manage Templates</button>
+                            <button type="button" @click="openInboxRuleEditor(null)" class="ui-btn ui-btn-sm ui-btn-primary shrink-0">
+                              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
+                              </svg>
+                              <span>New Rule</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Watcher Mode Off Warning -->
+                        <div x-show="inboxState && inboxState.watchMode === 'off'"
+                          class="rounded-ui-md border border-[var(--color-status-warn-border)] bg-[var(--color-status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-warn)]">
+                          Filesystem watcher is currently disabled (<span class="font-mono">WATCH_MODE=off</span>).
+                          Automatic triggers require <span class="font-mono">watch</span> or
+                          <span class="font-mono">poll</span> mode — Dry-Run and Run Now remain available.
+                        </div>
+
+                        <!-- Error Banner -->
+                        <div x-show="inboxState && inboxState.error"
+                          class="rounded-ui-md border border-[var(--color-status-err-border)] bg-[var(--color-status-err-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-err)]"
+                          x-text="inboxState && inboxState.error"></div>
+
+                        <!-- Loading State -->
+                        <div x-show="inboxState && inboxState.loading && !inboxState.loaded"
+                          class="py-6 text-center text-xs text-ink-secondary">
+                          Loading automation rules…
+                        </div>
+
+                        <!-- Empty State -->
+                        <div x-show="inboxState && inboxState.loaded && (!inboxState.rules || inboxState.rules.length === 0)"
+                          class="rounded-ui-md border border-dashed border-default bg-inset/40 px-4 py-6 text-center space-y-2">
+                          <p class="text-xs font-medium text-ink-primary">No rules configured yet</p>
+                          <p class="mx-auto max-w-md text-xs text-ink-secondary">
+                            Create a rule to watch a dedicated folder (for example <span class="font-mono">/downloads</span>)
+                            and run a saved Batch Template automatically on new files. Pre-existing files in the folder
+                            are safely baselined and skipped until you click Run Now.
+                          </p>
+                        </div>
+
+                        <!-- Rules List -->
+                        <div x-show="inboxState && inboxState.rules && inboxState.rules.length > 0" class="space-y-3">
+                          <template x-for="rule in (inboxState ? inboxState.rules : [])" :key="`inbox-rule-${rule.id}`">
+                            <div class="rounded-ui-md border border-subtle bg-inset/50 p-3.5 space-y-3">
+                              <div class="flex flex-wrap items-start justify-between gap-2.5">
+                                <div class="min-w-0 flex-1 space-y-1">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <span class="h-2 w-2 shrink-0 rounded-full"
+                                      :class="(rule.enabled && rule.folder_exists !== false) ? 'bg-[var(--color-status-ok)]' : 'bg-[var(--color-status-warn)]'"
+                                      aria-hidden="true"></span>
+                                    <p class="truncate text-xs font-semibold text-ink-primary" x-text="rule.name"></p>
+                                    <span class="ui-tag font-mono text-[11px]"
+                                      x-text="rule.include_subfolders ? `${rule.folder_path}/**` : rule.folder_path"></span>
+                                    <span x-show="!rule.enabled" class="ui-status ui-status-warn text-[11px]">Paused</span>
+                                    <span x-show="rule.folder_exists === false" class="ui-status ui-status-warn text-[11px]">Folder missing</span>
+                                  </div>
+                                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-secondary">
+                                    <span>Template: <span class="font-medium text-ink-primary" x-text="rule.template_name"></span></span>
+                                    <span aria-hidden="true">•</span>
+                                    <span class="font-mono text-[11px]"
+                                      x-text="inboxRuleEffectiveSummary(rule).label"></span>
+                                    <span x-show="inboxRuleEffectiveSummary(rule).isOverride"
+                                      class="ui-tag text-[11px]">Custom output</span>
+                                    <span x-show="inboxRuleEffectiveSummary(rule).deleteOriginal"
+                                      class="ui-status ui-status-warn text-[11px]">Deletes original</span>
+                                  </div>
+                                  <button type="button" x-show="rule.last_run_filename"
+                                    @click="openInboxRuleRunsModal(rule)"
+                                    class="inline-flex max-w-full items-center gap-1.5 text-left text-[11px] text-ink-secondary transition hover:text-ink-primary">
+                                    <span class="shrink-0 text-ink-muted">Last:</span>
+                                    <span class="min-w-0 truncate font-mono text-ink-primary" x-text="rule.last_run_filename"></span>
+                                    <span class="shrink-0" :class="inboxOutcomeBadgeClass(rule.last_run_outcome)"
+                                      x-text="inboxOutcomeLabel(rule.last_run_outcome)"></span>
+                                    <span x-show="rule.last_run_at" class="shrink-0 font-mono text-ink-muted"
+                                      x-text="Fmt.formatRelativeTime(rule.last_run_at)"></span>
+                                  </button>
+                                </div>
+
+                                <!-- Enable / Pause Toggle -->
+                                <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+                                  <span x-text="rule.enabled ? 'Active' : 'Paused'"></span>
+                                  <input type="checkbox" :checked="rule.enabled"
+                                    @change="toggleInboxRuleEnabled(rule)"
+                                    :aria-label="`Toggle automation rule ${rule.name}`"
+                                    class="h-4 w-4 rounded border-default bg-surface text-accent focus:ring-accent" />
+                                </label>
+                              </div>
+
+                              <!-- Stats & Metadata Row -->
+                              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-2.5">
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-secondary">
+                                  <span class="ui-tag ui-num" x-text="`${(rule.stats && rule.stats.queued) || 0} queued`"></span>
+                                  <span class="ui-tag ui-num" x-text="`${(rule.stats && rule.stats.skipped) || 0} skipped`"></span>
+                                  <span x-show="rule.stats && rule.stats.conflict > 0"
+                                    class="ui-status ui-status-warn ui-num"
+                                    x-text="`${rule.stats.conflict} conflict`"></span>
+                                  <span class="font-mono text-ink-muted"
+                                    x-text="`Settle ${rule.min_settle_sec}s · ${rule.collision_policy === 'auto_rename' ? 'Auto-rename' : 'Skip collisions'}`"></span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                  <button type="button" @click="executeInboxRuleRunNow(rule.id)"
+                                    :disabled="inboxState && inboxState.runningRuleId === rule.id"
+                                    class="ui-btn ui-btn-xs ui-btn-secondary"
+                                    x-text="(inboxState && inboxState.runningRuleId === rule.id) ? 'Running…' : 'Run Now'"></button>
+                                  <button type="button" @click="openInboxRuleDryRun(rule)"
+                                    class="ui-btn ui-btn-xs ui-btn-secondary">Dry-Run</button>
+                                  <button type="button" @click="openInboxRuleRunsModal(rule)"
+                                    class="ui-btn ui-btn-xs ui-btn-secondary">Activity</button>
+                                  <button type="button" @click="openInboxRuleEditor(rule)"
+                                    class="ui-btn ui-btn-xs ui-btn-secondary">Edit</button>
+                                  <button type="button" @click="requestDeleteInboxRule(rule)"
+                                    class="ui-btn ui-btn-xs ui-btn-secondary text-[var(--color-status-err)]">Delete</button>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- ========================================================= -->
                   <!-- CATEGORY 3: STORAGE & SYSTEM                              -->
                   <!-- ========================================================= -->
                   <div class="space-y-2.5"
-                    :class="(activeSettingsSection === C.SETTINGS_SECTIONS.PROCESSING_PERFORMANCE || activeSettingsSection === C.SETTINGS_SECTIONS.MAINTENANCE || activeSettingsSection === C.SETTINGS_SECTIONS.AUTO_CLEANUP || activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION) ? 'md:block' : 'md:hidden'">
+                    :class="(activeSettingsSection === C.SETTINGS_SECTIONS.PROCESSING_PERFORMANCE || activeSettingsSection === C.SETTINGS_SECTIONS.MAINTENANCE || activeSettingsSection === C.SETTINGS_SECTIONS.AUTO_CLEANUP) ? 'md:block' : 'md:hidden'">
                     <p class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">Storage &amp; System
                     </p>
 
@@ -6023,165 +6275,6 @@
                       </div>
                     </div>
 
-                    <!-- Section 4d: Watch-Folder Auto-Processing (Inbox Rules) -->
-                    <div class="ui-panel overflow-hidden"
-                      :class="activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'md:block' : 'md:hidden'">
-                      <button type="button" @click="toggleMobileSettingsSection(C.SETTINGS_SECTIONS.AUTOMATION)"
-                        :aria-expanded="mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'true' : 'false'"
-                        class="ui-row flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left md:hidden">
-                        <div class="flex min-w-0 items-center gap-3">
-                          <span
-                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-accent">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <path
-                                d="M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z">
-                              </path>
-                            </svg>
-                          </span>
-                          <div class="min-w-0">
-                            <p class="text-xs font-semibold text-ink-primary">Automation</p>
-                            <p class="truncate text-xs text-ink-secondary">Watch-folder auto-processing</p>
-                          </div>
-                        </div>
-                        <svg class="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150"
-                          :class="mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'rotate-180 text-accent' : ''"
-                          viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path>
-                        </svg>
-                      </button>
-
-                      <div class="border-t border-subtle p-3 space-y-4 sm:p-4 md:border-t-0 md:p-5 md:space-y-5"
-                        :class="[activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'md:block' : 'md:hidden', mobileSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION ? 'block' : 'hidden']">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                          <div class="min-w-0">
-                            <h2 class="ui-section-title">Watch-Folder Auto-Processing</h2>
-                            <p class="mt-0.5 text-xs text-ink-secondary">
-                              Attach a saved Batch Template to a watched folder so newly arrived downloads are processed
-                              automatically after settling.
-                            </p>
-                          </div>
-                          <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button type="button" @click="openTemplatesSettingsSection()"
-                              class="ui-btn ui-btn-sm ui-btn-secondary shrink-0">Manage Templates</button>
-                            <button type="button" @click="openInboxRuleEditor(null)" class="ui-btn ui-btn-sm ui-btn-primary shrink-0">
-                              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
-                              </svg>
-                              <span>New Rule</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        <!-- Watcher Mode Off Warning -->
-                        <div x-show="inboxState && inboxState.watchMode === 'off'"
-                          class="rounded-ui-md border border-[var(--color-status-warn-border)] bg-[var(--color-status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-warn)]">
-                          Filesystem watcher is currently disabled (<span class="font-mono">WATCH_MODE=off</span>).
-                          Automatic triggers require <span class="font-mono">watch</span> or
-                          <span class="font-mono">poll</span> mode — Dry-Run and Run Now remain available.
-                        </div>
-
-                        <!-- Error Banner -->
-                        <div x-show="inboxState && inboxState.error"
-                          class="rounded-ui-md border border-[var(--color-status-err-border)] bg-[var(--color-status-err-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-err)]"
-                          x-text="inboxState && inboxState.error"></div>
-
-                        <!-- Loading State -->
-                        <div x-show="inboxState && inboxState.loading && !inboxState.loaded"
-                          class="py-6 text-center text-xs text-ink-secondary">
-                          Loading automation rules…
-                        </div>
-
-                        <!-- Empty State -->
-                        <div x-show="inboxState && inboxState.loaded && (!inboxState.rules || inboxState.rules.length === 0)"
-                          class="rounded-ui-md border border-dashed border-default bg-inset/40 px-4 py-6 text-center space-y-2">
-                          <p class="text-xs font-medium text-ink-primary">No rules configured yet</p>
-                          <p class="mx-auto max-w-md text-xs text-ink-secondary">
-                            Create a rule to watch a dedicated folder (for example <span class="font-mono">/downloads</span>)
-                            and run a saved Batch Template automatically on new files. Pre-existing files in the folder
-                            are safely baselined and skipped until you click Run Now.
-                          </p>
-                        </div>
-
-                        <!-- Rules List -->
-                        <div x-show="inboxState && inboxState.rules && inboxState.rules.length > 0" class="space-y-3">
-                          <template x-for="rule in (inboxState ? inboxState.rules : [])" :key="`inbox-rule-${rule.id}`">
-                            <div class="rounded-ui-md border border-subtle bg-inset/50 p-3.5 space-y-3">
-                              <div class="flex flex-wrap items-start justify-between gap-2.5">
-                                <div class="min-w-0 flex-1 space-y-1">
-                                  <div class="flex flex-wrap items-center gap-2">
-                                    <span class="h-2 w-2 shrink-0 rounded-full"
-                                      :class="(rule.enabled && rule.folder_exists !== false) ? 'bg-[var(--color-status-ok)]' : 'bg-[var(--color-status-warn)]'"
-                                      aria-hidden="true"></span>
-                                    <p class="truncate text-xs font-semibold text-ink-primary" x-text="rule.name"></p>
-                                    <span class="ui-tag font-mono text-[11px]"
-                                      x-text="rule.include_subfolders ? `${rule.folder_path}/**` : rule.folder_path"></span>
-                                    <span x-show="!rule.enabled" class="ui-status ui-status-warn text-[11px]">Paused</span>
-                                    <span x-show="rule.folder_exists === false" class="ui-status ui-status-warn text-[11px]">Folder missing</span>
-                                  </div>
-                                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-secondary">
-                                    <span>Template: <span class="font-medium text-ink-primary" x-text="rule.template_name"></span></span>
-                                    <span aria-hidden="true">•</span>
-                                    <span class="font-mono text-[11px]"
-                                      x-text="inboxRuleEffectiveSummary(rule).label"></span>
-                                    <span x-show="inboxRuleEffectiveSummary(rule).isOverride"
-                                      class="ui-tag text-[11px]">Custom output</span>
-                                    <span x-show="inboxRuleEffectiveSummary(rule).deleteOriginal"
-                                      class="ui-status ui-status-warn text-[11px]">Deletes original</span>
-                                  </div>
-                                  <button type="button" x-show="rule.last_run_filename"
-                                    @click="openInboxRuleRunsModal(rule)"
-                                    class="inline-flex max-w-full items-center gap-1.5 text-left text-[11px] text-ink-secondary transition hover:text-ink-primary">
-                                    <span class="shrink-0 text-ink-muted">Last:</span>
-                                    <span class="min-w-0 truncate font-mono text-ink-primary" x-text="rule.last_run_filename"></span>
-                                    <span class="shrink-0" :class="inboxOutcomeBadgeClass(rule.last_run_outcome)"
-                                      x-text="inboxOutcomeLabel(rule.last_run_outcome)"></span>
-                                    <span x-show="rule.last_run_at" class="shrink-0 font-mono text-ink-muted"
-                                      x-text="Fmt.formatRelativeTime(rule.last_run_at)"></span>
-                                  </button>
-                                </div>
-
-                                <!-- Enable / Pause Toggle -->
-                                <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 text-xs text-ink-secondary">
-                                  <span x-text="rule.enabled ? 'Active' : 'Paused'"></span>
-                                  <input type="checkbox" :checked="rule.enabled"
-                                    @change="toggleInboxRuleEnabled(rule)"
-                                    :aria-label="`Toggle automation rule ${rule.name}`"
-                                    class="h-4 w-4 rounded border-default bg-surface text-accent focus:ring-accent" />
-                                </label>
-                              </div>
-
-                              <!-- Stats & Metadata Row -->
-                              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-2.5">
-                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-secondary">
-                                  <span class="ui-tag ui-num" x-text="`${(rule.stats && rule.stats.queued) || 0} queued`"></span>
-                                  <span class="ui-tag ui-num" x-text="`${(rule.stats && rule.stats.skipped) || 0} skipped`"></span>
-                                  <span x-show="rule.stats && rule.stats.conflict > 0"
-                                    class="ui-status ui-status-warn ui-num"
-                                    x-text="`${rule.stats.conflict} conflict`"></span>
-                                  <span class="font-mono text-ink-muted"
-                                    x-text="`Settle ${rule.min_settle_sec}s · ${rule.collision_policy === 'auto_rename' ? 'Auto-rename' : 'Skip collisions'}`"></span>
-                                </div>
-
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                  <button type="button" @click="executeInboxRuleRunNow(rule.id)"
-                                    :disabled="inboxState && inboxState.runningRuleId === rule.id"
-                                    class="ui-btn ui-btn-xs ui-btn-secondary"
-                                    x-text="(inboxState && inboxState.runningRuleId === rule.id) ? 'Running…' : 'Run Now'"></button>
-                                  <button type="button" @click="openInboxRuleDryRun(rule)"
-                                    class="ui-btn ui-btn-xs ui-btn-secondary">Dry-Run</button>
-                                  <button type="button" @click="openInboxRuleRunsModal(rule)"
-                                    class="ui-btn ui-btn-xs ui-btn-secondary">Activity</button>
-                                  <button type="button" @click="openInboxRuleEditor(rule)"
-                                    class="ui-btn ui-btn-xs ui-btn-secondary">Edit</button>
-                                  <button type="button" @click="requestDeleteInboxRule(rule)"
-                                    class="ui-btn ui-btn-xs ui-btn-secondary text-[var(--color-status-err)]">Delete</button>
-                                </div>
-                              </div>
-                            </div>
-                          </template>
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
                   <!-- ========================================================= -->
@@ -6431,7 +6524,7 @@
             </div>
             <button type="button" @click="closeAddAudioModal()" aria-label="Close modal"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -6650,7 +6743,7 @@
             </div>
             <button type="button" @click="closeImportTrackModal()" aria-label="Close import modal"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -6877,7 +6970,7 @@
               </p>
             </div>
             <button type="button" @click="closeAddAttachmentModal()" aria-label="Close attachment modal"
-              class="ui-btn ui-btn-ghost h-9 w-9 shrink-0 p-0 text-ink-secondary">✕</button>
+              class="ui-btn ui-btn-ghost h-9 w-9 shrink-0 p-0 text-ink-secondary"><svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
           </div>
 
           <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-4 sm:px-6">
@@ -6934,7 +7027,8 @@
                 <template x-for="sub in addAttachmentModal.storageSubfolders" :key="`att-sub-${sub.path}`">
                   <button type="button" @click="loadAddAttachmentStorageDir(sub.path)"
                     class="ui-row flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs text-ink-primary">
-                    <span class="truncate font-mono" x-text="`📁 ${sub.name}`"></span>
+                    <svg class="icon icon-md shrink-0 text-ink-secondary" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2z"></path></svg>
+                    <span class="truncate font-mono ml-1" x-text="sub.name"></span>
                     <span class="text-ink-muted">→</span>
                   </button>
                 </template>
@@ -7039,7 +7133,7 @@
             <button type="button" @click="closeTestMediaModal()" :disabled="testMediaBusy"
               aria-label="Close test generator"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary disabled:opacity-40">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7333,7 +7427,7 @@
             </div>
             <button type="button" @click="closeFolderPicker()" aria-label="Close folder picker"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7440,7 +7534,7 @@
             </div>
             <button type="button" @click="newFolderModal = null" aria-label="Close modal"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7487,7 +7581,7 @@
             </div>
             <button type="button" @click="renameModal = null" aria-label="Close modal"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7542,7 +7636,7 @@
           </div>
           <button type="button" @click="closeLogoutConfirm()" aria-label="Close sign out confirmation"
             class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -7588,7 +7682,7 @@
           </div>
           <button type="button" @click="cancelDiscardEditorChanges()" aria-label="Keep editing file"
             class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -7644,7 +7738,7 @@
             </div>
             <button type="button" @click="closeCancelJobModal()" aria-label="Close cancel confirmation"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7698,7 +7792,7 @@
             </div>
             <button type="button" @click="deleteModal = null" aria-label="Close modal"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -7774,7 +7868,7 @@
           </div>
           <button type="button" @click="closeJobsDrawer()" aria-label="Close jobs drawer"
             class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -7914,7 +8008,7 @@
                       <button type="button" @click="deleteHistoryItem(job.id)" :disabled="isDeletingHistory(job.id)"
                         aria-label="Remove job from history" title="Remove from history"
                         class="inline-flex h-7 w-7 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-xs text-ink-muted transition hover:border-[var(--color-status-err-border)] hover:bg-[var(--color-status-err-bg)] hover:text-[var(--color-status-err)] disabled:opacity-40">
-                        ✕
+                        <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                       </button>
                     </div>
                   </div>
@@ -7972,7 +8066,7 @@
             </button>
             <button type="button" @click="closeUploadDrawer()" aria-label="Close upload drawer"
               class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
         </div>
@@ -8501,7 +8595,7 @@
             </div>
             <button type="button" @click="closeFileInfoModal()" aria-label="Close file info"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -9063,7 +9157,7 @@
               </button>
               <button type="button" @click="closeChaptersModal()" aria-label="Close chapters editor"
                 class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-                ✕
+                <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
             </div>
           </div>
@@ -9075,7 +9169,7 @@
               class="flex items-start justify-between gap-2 rounded-ui-md border border-[var(--color-status-warn-border)] bg-[var(--color-status-warn-bg)] px-3 py-2 text-xs text-[var(--color-status-warn)]">
               <span class="min-w-0 flex-1 break-words" x-text="chaptersModal.conflictMessage"></span>
               <button type="button" @click="chaptersModal.conflictMessage = null"
-                aria-label="Dismiss conflict notice" class="shrink-0 px-1 font-bold">✕</button>
+                aria-label="Dismiss conflict notice" class="shrink-0 px-1 font-bold"><svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
             </div>
 
             <!-- 1-Line Amber Complex-Chapter Warning Banner -->
@@ -9361,14 +9455,14 @@
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                       <span x-show="!chaptersModal.draftPeek.added" class="ui-status ui-status-warn">Not added yet</span>
-                      <span x-show="chaptersModal.draftPeek.added" class="ui-status ui-status-ok">✓ Added</span>
+                      <span x-show="chaptersModal.draftPeek.added" class="ui-status ui-status-ok"><svg class="icon icon-sm mr-1" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Added</span>
                       <span class="ui-num font-mono text-xs font-semibold text-ink-primary"
                         x-text="chaptersModal.draftPeek.timeText"></span>
                       <span x-show="chaptersModal.draftPeek.loading" class="text-[11px] text-ink-muted">Loading frame…</span>
                     </div>
                     <button type="button" @click="closeChapterDraftPeek()" aria-label="Dismiss draft peek"
                       class="ui-chapter-touch-sm-icon inline-flex items-center justify-center rounded-ui-sm border border-subtle bg-surface text-xs text-ink-secondary">
-                      ✕
+                      <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
 
@@ -9508,7 +9602,7 @@
                         <button type="button" @click="deleteChapterRow(row._key)"
                           aria-label="Delete chapter"
                           class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-ui-sm border border-subtle bg-surface text-xs text-ink-muted transition hover:border-[var(--color-status-err-border)] hover:text-[var(--color-status-err)]">
-                          ✕
+                          <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                         </button>
                       </div>
                     </div>
@@ -10500,7 +10594,7 @@
           <button type="button" @click="closeFactoryResetModal()" :disabled="factoryResetBusy"
             aria-label="Close factory reset dialog"
             class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary disabled:opacity-40">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -10508,7 +10602,7 @@
           <!-- Plain-English Media Safety Guarantee -->
           <div
             class="rounded-ui-md border border-[var(--color-status-ok-border)] bg-[var(--color-status-ok-bg)] p-3 text-xs leading-relaxed">
-            <p class="font-semibold text-[var(--color-status-ok)]">✓ Your Media Files Are 100% Safe</p>
+            <p class="font-semibold text-[var(--color-status-ok)]"><svg class="icon icon-sm mr-1" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Your Media Files Are 100% Safe</p>
             <p class="mt-0.5 text-ink-secondary">No movies, TV shows, subtitles, or folders in your media library will
               be deleted or modified.</p>
           </div>
@@ -10737,7 +10831,7 @@
                   <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-xs"
                     :class="onboardingProfileDraft.preset === preset.id ? 'border-accent bg-accent text-[var(--color-accent-fg)]' : 'border-default'"
                     aria-hidden="true">
-                    <span x-show="onboardingProfileDraft.preset === preset.id">✓</span>
+                    <span x-show="onboardingProfileDraft.preset === preset.id"><svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
                   </span>
                 </button>
               </template>
@@ -10981,7 +11075,7 @@
           <button type="button" @click="createdApiKeyModal = null"
             class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary"
             aria-label="Close dialog">
-            ✕
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -11073,7 +11167,7 @@
             </div>
             <button type="button" @click="closeBatchModal()" aria-label="Close Batch Studio"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-sm border border-subtle bg-inset text-ink-secondary transition hover:border-default hover:text-ink-primary">
-              ✕
+              <svg class="icon icon-sm" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
@@ -11596,7 +11690,7 @@
                                     :class="chip.selected
                                       ? 'border-default bg-surface text-ink-primary hover:border-accent/50'
                                       : 'border-dashed border-subtle bg-inset/40 text-ink-muted line-through hover:border-default hover:text-ink-secondary'">
-                                    <span x-text="chip.selected ? '✓' : '✕'" aria-hidden="true"></span>
+                                    <span x-html="chip.selected ? '✓' : '&quot;<svg class=&quot;icon icon-sm&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;path d=&quot;M18 6L6 18M6 6l12 12&quot;/&gt;&lt;/svg&gt;'" aria-hidden="true"></span>
                                     <span x-text="chip.label"></span>
                                     <span x-show="chip.overridden" class="h-1.5 w-1.5 rounded-full bg-accent"
                                       aria-hidden="true"></span>
@@ -11631,7 +11725,7 @@
                                               ? 'border-dashed border-subtle bg-inset/40 text-ink-muted line-through hover:border-default hover:text-ink-secondary'
                                               : 'border-dashed border-default bg-surface text-ink-secondary hover:border-accent/60 hover:text-ink-primary'))">
                                     <span
-                                      x-text="chip.chip_id === 'audio_convert' ? '+' : (chip.selected ? '✓' : (chip.override_key === C.BATCH.OVERRIDE_TRACK_ENABLED ? '✕' : '○'))"
+                                      x-html="chip.chip_id === 'audio_convert' ? '+' : (chip.selected ? '✓' : (chip.override_key === C.BATCH.OVERRIDE_TRACK_ENABLED ? '&quot;<svg class=&quot;icon icon-sm&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;path d=&quot;M18 6L6 18M6 6l12 12&quot;/&gt;&lt;/svg&gt;&quot; : '○'))"
                                       aria-hidden="true"></span>
                                     <span x-text="chip.label"></span>
                                     <span x-show="Boolean(chip.diff_from && chip.diff_to)"
@@ -11668,7 +11762,7 @@
                                     :class="chip.selected
                                       ? 'border-default bg-surface text-ink-primary hover:border-accent/50'
                                       : 'border-dashed border-subtle bg-inset/40 text-ink-muted line-through hover:border-default hover:text-ink-secondary'">
-                                    <span x-text="chip.selected ? '✓' : '✕'" aria-hidden="true"></span>
+                                    <span x-html="chip.selected ? '✓' : '&quot;<svg class=&quot;icon icon-sm&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;path d=&quot;M18 6L6 18M6 6l12 12&quot;/&gt;&lt;/svg&gt;'" aria-hidden="true"></span>
                                     <span x-text="chip.label"></span>
                                     <span x-show="Boolean(chip.diff_from && chip.diff_to)"
                                       class="inline-flex items-center gap-1">

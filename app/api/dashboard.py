@@ -26,6 +26,7 @@ from app.models.schemas import (
     StorageSlice,
 )
 from app.services.scanner import LibraryScanner
+from app.utils.paths import normalize_storage_filepath
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
 
@@ -349,5 +350,22 @@ async def get_dashboard(request: Request) -> DashboardResponse:
         analytics=analytics,
         scan_running=scanner.is_running,
         watcher=watcher.get_status() if watcher is not None else None,
-        recent_activity=[RecentJobItem(**row) for row in recent_rows],
+        recent_activity=[
+            RecentJobItem(
+                **{
+                    **row,
+                    "filepath": normalize_storage_filepath(
+                        str(row.get("filepath") or ""), storage_dir
+                    ),
+                    "output_filepath": (
+                        normalize_storage_filepath(
+                            str(row["output_filepath"]), storage_dir
+                        )
+                        if row.get("output_filepath")
+                        else None
+                    ),
+                }
+            )
+            for row in recent_rows
+        ],
     )

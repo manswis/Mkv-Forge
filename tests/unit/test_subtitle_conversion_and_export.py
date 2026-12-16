@@ -1112,7 +1112,12 @@ class TestSubtitleFrontendJsAndHtml:
           }}));
         }})().catch((e) => {{ console.error(e); process.exit(1); }});
         """
-        proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        proc = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
         assert proc.returncode == 0, f"Node test failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
         out = json.loads(proc.stdout)
         assert out["isStyledAss"] is True
@@ -1639,7 +1644,12 @@ class TestOtherFilesVisibilitySearchAndFileInfoSidecars:
           }}));
         }})().catch((e) => {{ console.error(e); process.exit(1); }});
         """
-        proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        proc = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
         assert proc.returncode == 0, f"Node test failed:\n{proc.stderr}"
         out = json.loads(proc.stdout)
         assert out["otherCountDuringSearch"] == 1

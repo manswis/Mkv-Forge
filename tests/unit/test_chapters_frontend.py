@@ -20,6 +20,7 @@ def _run_node_script(js_code: str) -> str:
         ["node", "-e", js_code],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     if proc.returncode != 0:

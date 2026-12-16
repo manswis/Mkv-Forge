@@ -248,15 +248,9 @@ window.MKVForgeConstants = Object.freeze({
       sections: Object.freeze([
         Object.freeze({
           id: "playback_profile",
-          title: "Sound System & Profile",
-          subtitle: "Household playback codecs, channels & compatibility",
+          title: "Sound System & Defaults",
+          subtitle: "Tell us what you play on — audio defaults follow automatically",
           badgeClass: "border-subtle bg-inset text-accent",
-        }),
-        Object.freeze({
-          id: "audio_tracks",
-          title: "Audio & Track Defaults",
-          subtitle: "Preferred language, target codec, quality tier & Smart Fill",
-          badgeClass: "border-subtle bg-inset text-[var(--color-status-ok)]",
         }),
         Object.freeze({
           id: "output_metadata",
@@ -270,6 +264,12 @@ window.MKVForgeConstants = Object.freeze({
           subtitle: "Reusable processing presets for Batch Studio & Automation",
           badgeClass: "border-subtle bg-inset text-accent",
         }),
+        Object.freeze({
+          id: "automation",
+          title: "Automation",
+          subtitle: "Watch-folder auto-processing with saved Batch Templates",
+          badgeClass: "border-subtle bg-inset text-[var(--color-status-ok)]",
+        }),
       ]),
     }),
     Object.freeze({
@@ -281,12 +281,6 @@ window.MKVForgeConstants = Object.freeze({
           title: "Processing & Performance",
           subtitle: "FFmpeg CPU/I/O priority & Stage 1 scratch directory",
           badgeClass: "border-subtle bg-inset text-accent",
-        }),
-        Object.freeze({
-          id: "automation",
-          title: "Automation",
-          subtitle: "Watch-folder auto-processing with saved Batch Templates",
-          badgeClass: "border-subtle bg-inset text-[var(--color-status-ok)]",
         }),
         Object.freeze({
           id: "maintenance",
@@ -331,12 +325,12 @@ window.MKVForgeConstants = Object.freeze({
     ]),
     DOLBY_BITRATES: Object.freeze(["640k", "448k", "384k"]),
     DEFAULT_AUDIO_CODECS: Object.freeze([
-      Object.freeze({ id: "auto", label: "Auto (Follow Playback Profile)" }),
-      Object.freeze({ id: "eac3", label: "E-AC-3 (Dolby Digital Plus)" }),
-      Object.freeze({ id: "ac3", label: "AC-3 (Dolby Digital)" }),
-      Object.freeze({ id: "aac", label: "AAC (Universal)" }),
-      Object.freeze({ id: "opus", label: "Opus (Modern Efficient)" }),
-      Object.freeze({ id: "flac", label: "FLAC (Lossless)" }),
+      Object.freeze({ id: "auto", label: "Auto (Follow Playback Profile)", shortLabel: "Auto" }),
+      Object.freeze({ id: "eac3", label: "E-AC-3 (Dolby Digital Plus)", shortLabel: "E-AC-3" }),
+      Object.freeze({ id: "ac3", label: "AC-3 (Dolby Digital)", shortLabel: "AC-3" }),
+      Object.freeze({ id: "aac", label: "AAC (Universal)", shortLabel: "AAC" }),
+      Object.freeze({ id: "opus", label: "Opus (Modern Efficient)", shortLabel: "Opus" }),
+      Object.freeze({ id: "flac", label: "FLAC (Lossless)", shortLabel: "FLAC" }),
     ]),
     AUDIO_QUALITY_TIERS: Object.freeze([
       Object.freeze({ id: "high", label: "High", hint: "Transparent (Default)" }),
@@ -694,6 +688,7 @@ window.MKVForgeConstants = Object.freeze({
         maxChannels: 6,
         isLossless: false,
         requiresLosslessSource: false,
+        tempExtension: "eac3",
         bitrates: Object.freeze(["448k", "640k", "768k"]),
         defaultBitrate: "640k",
         bitratesByChannels: Object.freeze({
@@ -712,6 +707,7 @@ window.MKVForgeConstants = Object.freeze({
         maxChannels: 6,
         isLossless: false,
         requiresLosslessSource: false,
+        tempExtension: "ac3",
         bitrates: Object.freeze(["384k", "448k", "640k"]),
         defaultBitrate: "448k",
         bitratesByChannels: Object.freeze({
@@ -730,6 +726,7 @@ window.MKVForgeConstants = Object.freeze({
         maxChannels: 8,
         isLossless: false,
         requiresLosslessSource: false,
+        tempExtension: "mka",
         bitrates: Object.freeze(["320k", "256k", "192k", "128k"]),
         defaultBitrate: "320k",
         bitratesByChannels: Object.freeze({
@@ -750,6 +747,7 @@ window.MKVForgeConstants = Object.freeze({
         maxChannels: 8,
         isLossless: false,
         requiresLosslessSource: false,
+        tempExtension: "mka",
         bitrates: Object.freeze(["256k", "320k", "384k"]),
         defaultBitrate: "320k",
         bitratesByChannels: Object.freeze({
@@ -770,16 +768,19 @@ window.MKVForgeConstants = Object.freeze({
         maxChannels: 8,
         isLossless: true,
         requiresLosslessSource: true,
+        tempExtension: "mka",
         bitrates: Object.freeze([]),
         defaultBitrate: null,
         bitratesByChannels: Object.freeze({}),
       }),
     }),
     LOGICAL_TARGET_MAP: Object.freeze({
-      aac: Object.freeze(["eac3", "ac3"]),
-      eac3: Object.freeze(["ac3", "aac"]),
-      ac3: Object.freeze(["aac"]),
-      default: Object.freeze(["eac3", "ac3", "aac"]),
+      aac: Object.freeze(["eac3", "ac3", "opus", "flac"]),
+      eac3: Object.freeze(["ac3", "aac", "opus", "flac"]),
+      ac3: Object.freeze(["aac", "opus", "flac"]),
+      opus: Object.freeze(["eac3", "ac3", "aac", "flac"]),
+      flac: Object.freeze(["eac3", "ac3", "aac", "opus"]),
+      default: Object.freeze(["eac3", "ac3", "aac", "opus", "flac"]),
     }),
     BITRATES: Object.freeze([
       "768k",

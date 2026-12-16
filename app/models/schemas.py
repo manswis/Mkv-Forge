@@ -241,6 +241,8 @@ class MediaFileListResponse(BaseModel):
     limit: int
     total_pages: int
     folders: list[str]
+    focus_file_id: int | None = None
+    focus_index: int | None = None
     audio_types: list[str] = Field(default_factory=list)
     facets: LibraryFacets = Field(default_factory=LibraryFacets)
     subfolders: list[FolderTreeEntry] = Field(default_factory=list)
@@ -1036,7 +1038,7 @@ class AudioConversionConfig(BaseModel):
     audio_dynamics: Literal["original", "dialogue_boost", "night_mode"] = (
         AppConstants.DEFAULT_AUDIO_DYNAMICS  # type: ignore[assignment]
     )
-    track_title: str = "EAC3 5.1"
+    track_title: str = "Converted Audio"
     language: str = "eng"
     set_as_default: bool = True
     drop_source_track: bool = False

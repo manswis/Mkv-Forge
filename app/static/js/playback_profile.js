@@ -85,6 +85,43 @@
     Object.freeze({ value: 8, label: "7.1 Home Theater", hint: "7.1 / Atmos / DTS:X beds" }),
   ]);
 
+  const PROFILE_CODEC_ALIASES = Object.freeze({
+    eac3: Object.freeze(["eac3"]),
+    ac3: Object.freeze(["ac3"]),
+    aac: Object.freeze(["aac_20", "aac_51"]),
+    opus: Object.freeze(["opus"]),
+    flac: Object.freeze(["flac"]),
+  });
+
+  const CODEC_DISPLAY_LABELS = Object.freeze({
+    eac3: "E-AC-3",
+    ac3: "AC-3",
+    aac_20: "AAC Stereo",
+    aac_51: "AAC 5.1",
+    opus: "Opus",
+    flac: "FLAC",
+    truehd: "TrueHD",
+    dts_hd_ma: "DTS-HD MA",
+    dts: "DTS",
+    pcm: "PCM",
+    mp3: "MP3",
+  });
+
+  function isCodecSupportedByProfile(profile, targetCodec) {
+    if (!profile || !profile.preset || profile.preset === "neutral") return true;
+    const supported = Array.isArray(profile.supportedCodecs) ? profile.supportedCodecs : [];
+    if (supported.length === 0) return true;
+    const aliases = PROFILE_CODEC_ALIASES[String(targetCodec || "").toLowerCase()];
+    if (!aliases) return true;
+    return aliases.some((key) => supported.includes(key));
+  }
+
+  function formatSupportedCodecSummary(supportedCodecs) {
+    const keys = Array.isArray(supportedCodecs) ? supportedCodecs : [];
+    if (keys.length === 0) return "Not specified";
+    return keys.map((key) => CODEC_DISPLAY_LABELS[key] || String(key).toUpperCase()).join(", ");
+  }
+
   // Custom profile preferred conversion targets support all 5 output codecs.
   const ALLOWED_PREFERRED_CODECS = Object.freeze(["eac3", "ac3", "aac", "opus", "flac"]);
   const PREFERRED_TARGET_OPTIONS = Object.freeze([
@@ -221,15 +258,21 @@
         playback_supported_codecs: [],
       };
     }
+    const customProfile = { preset: "custom", supportedCodecs: codecs };
+    const requestedPreferred = ALLOWED_PREFERRED_CODECS.includes(draft.preferredCodec)
+      ? draft.preferredCodec
+      : "eac3";
+    const resolvedPreferred =
+      [requestedPreferred, ...ALLOWED_PREFERRED_CODECS].find((codec) =>
+        isCodecSupportedByProfile(customProfile, codec)
+      ) || requestedPreferred;
     return {
       playback_profile_preset: "custom",
       playback_supported_codecs: codecs,
       playback_max_channels: [2, 6, 8].includes(Number(draft.maxChannels))
         ? Number(draft.maxChannels)
         : 6,
-      playback_preferred_codec: ALLOWED_PREFERRED_CODECS.includes(draft.preferredCodec)
-        ? draft.preferredCodec
-        : "eac3",
+      playback_preferred_codec: resolvedPreferred,
     };
   }
 
@@ -245,5 +288,8 @@
     formatChannelCapLabel,
     formatProfileSummary,
     buildSettingsPatchFromDraft,
+    isCodecSupportedByProfile,
+    formatSupportedCodecSummary,
+    PROFILE_CODEC_ALIASES,
   });
 })(window);

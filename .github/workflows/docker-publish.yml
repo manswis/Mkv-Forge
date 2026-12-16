@@ -65,9 +65,20 @@ jobs:
 
       - name: Set up QEMU (multi-arch emulation)
         uses: docker/setup-qemu-action@v3
+        with:
+          # Pull through Google's Docker Hub mirror so anonymous CI builds do
+          # not depend on Docker Hub credential availability.
+          image: mirror.gcr.io/tonistiigi/binfmt:latest
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          # BuildKit resolves Docker Hub refs (frontend + base images) through
+          # the mirror so anonymous CI builds do not depend on Docker Hub auth.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Check if Docker Hub credentials are configured
         id: dockerhub_check

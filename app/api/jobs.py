@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any, AsyncIterator
 
 from fastapi import APIRouter, HTTPException, Request
@@ -51,16 +52,27 @@ from app.utils.job_lanes import normalize_job_lane
 from app.utils.paths import (
     PathSafetyError,
     ensure_save_as_target_available,
+    normalize_storage_filepath,
     safe_resolve_path,
 )
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
-def _row_to_job_item(row: dict[str, Any]) -> JobItemResponse:
+def _row_to_job_item(
+    row: dict[str, Any],
+    *,
+    storage_root: Path | None = None,
+) -> JobItemResponse:
     """Convert a SQLite jobs row into a JobItemResponse schema with change summary."""
     filepath = str(row["filepath"])
     output_filepath = row.get("output_filepath")
+    if storage_root is not None:
+        filepath = normalize_storage_filepath(filepath, storage_root)
+        if output_filepath:
+            output_filepath = normalize_storage_filepath(
+                str(output_filepath), storage_root
+            )
     status = str(row["status"])
     warnings = decode_warnings_json(row.get("warnings_json"))
     output_mode, changes = summarize_job_changes(
@@ -116,7 +128,9 @@ async def create_job(
         target_filepath = str(media_row["filepath"])
     else:
         assert payload.filepath is not None
-        target_filepath = payload.filepath.strip()
+        target_filepath = normalize_storage_filepath(
+            payload.filepath, request.app.state.settings.storage_dir
+        )
         media_row = await asyncio.to_thread(
             media_repo.get_by_filepath, target_filepath
         )
@@ -277,7 +291,9 @@ async def create_job(
 
     return JSONResponse(
         status_code=AppConstants.HTTP_ACCEPTED,
-        content=_row_to_job_item(job_row).model_dump(),
+        content=_row_to_job_item(
+            job_row, storage_root=request.app.state.settings.storage_dir
+        ).model_dump(),
     )
 
 
@@ -302,7 +318,9 @@ async def preview_job_command(
         target_filepath = str(media_row["filepath"])
     else:
         assert payload.filepath is not None
-        target_filepath = payload.filepath.strip().lstrip("/")
+        target_filepath = normalize_storage_filepath(
+            payload.filepath, settings.storage_dir
+        )
         media_row = await asyncio.to_thread(media_repo.get_by_filepath, target_filepath)
 
     try:
@@ -413,12 +431,19 @@ async def list_jobs(request: Request) -> JobListResponse:
         job_repo.list_history, AppConstants.JOB_HISTORY_LIMIT
     )
 
-    active_items = [_row_to_job_item(row) for row in active_rows]
+    storage_root = request.app.state.settings.storage_dir
+    active_items = [
+        _row_to_job_item(row, storage_root=storage_root) for row in active_rows
+    ]
     return JobListResponse(
         active=active_items[0] if active_items else None,
         active_jobs=active_items,
-        queued=[_row_to_job_item(row) for row in queued_rows],
-        history=[_row_to_job_item(row) for row in history_rows],
+        queued=[
+            _row_to_job_item(row, storage_root=storage_root) for row in queued_rows
+        ],
+        history=[
+            _row_to_job_item(row, storage_root=storage_root) for row in history_rows
+        ],
     )
 
 
@@ -470,7 +495,9 @@ async def cancel_job(request: Request, job_id: str) -> JobItemResponse:
             detail=f"Job {job_id} not found",
         )
 
-    return _row_to_job_item(updated)
+    return _row_to_job_item(
+        updated, storage_root=request.app.state.settings.storage_dir
+    )
 
 
 @router.get("/stream")

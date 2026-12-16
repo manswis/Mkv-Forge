@@ -11,7 +11,7 @@
       return EDITOR.CHANNEL_LABELS[count];
     }
     if (count > 0) return `${count}ch`;
-    return "5.1";
+    return "Unknown";
   }
 
   function canonicalizeAudioCodec(rawCodec, codecId) {
@@ -381,7 +381,11 @@
     const audioTracks = editorState.tracks.filter((t) => t.type === "audio");
     if (audioTracks.length === 0) return [];
 
-    const orderedCodecs = [EDITOR.CODEC_EAC3, EDITOR.CODEC_AC3, EDITOR.CODEC_AAC];
+    const orderedCodecs = [EDITOR.CODEC_EAC3, EDITOR.CODEC_AC3, EDITOR.CODEC_AAC, EDITOR.CODEC_OPUS];
+    const hasLosslessSource = audioTracks.some((t) => isLosslessAudioTrack(t));
+    if (hasLosslessSource) {
+      orderedCodecs.push(EDITOR.CODEC_FLAC);
+    }
     const options = [];
 
     orderedCodecs.forEach((targetCodec) => {
@@ -519,10 +523,12 @@
     } else if (canonical === EDITOR.CODEC_AAC) {
       specs.push(
         { codec: EDITOR.CODEC_EAC3, targetChannels: null, badge: "Recommended" },
+        { codec: EDITOR.CODEC_OPUS, targetChannels: null, badge: "Modern" },
         { codec: EDITOR.CODEC_AC3, targetChannels: null, badge: "Legacy" }
       );
     } else if (canonical === EDITOR.CODEC_EAC3) {
       specs.push(
+        { codec: EDITOR.CODEC_OPUS, targetChannels: null, badge: "Modern" },
         { codec: EDITOR.CODEC_AC3, targetChannels: null, badge: "Legacy" },
         { codec: EDITOR.CODEC_AAC, targetChannels: srcChannels > 2 ? 2 : null, badge: srcChannels > 2 ? "Stereo" : "Universal" }
       );
@@ -778,7 +784,15 @@
     const fmt = resolveSmartFillFormat(format);
     const normalizedLang = String(langCode || EDITOR.DEFAULT_LANGUAGE).toLowerCase();
     const meta = getCodecMeta(targetCodec);
-    const resolvedCh = resolveTargetChannels(targetChannels, targetCodec, targetChannels);
+    const hasRequestedChannels =
+      targetChannels !== null &&
+      targetChannels !== undefined &&
+      targetChannels !== "";
+    const resolvedCh = resolveTargetChannels(
+      hasRequestedChannels ? targetChannels : EDITOR.MAX_DOLBY_CHANNELS,
+      targetCodec,
+      targetChannels
+    );
     const layout = formatChannelLabel(resolvedCh);
     const spec = `${meta.label} ${layout}`;
     const hasLang = Boolean(normalizedLang && normalizedLang !== EDITOR.DEFAULT_LANGUAGE);

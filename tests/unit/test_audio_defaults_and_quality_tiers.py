@@ -36,6 +36,7 @@ def _run_node_json(script: str) -> dict:
         ["node", "-e", script],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert proc.returncode == 0, f"Node failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
@@ -545,3 +546,140 @@ class TestFrontendUiFlacStateAndCliTranslation:
         assert plan.job_config is not None
         assert plan.job_config.audio_conversion.target_codec == "opus"
         assert plan.job_config.audio_conversion.bitrate == "256k"
+
+    def test_merged_sound_system_section_has_single_editor_surface(self) -> None:
+        html = INDEX_HTML_PATH.read_text(encoding="utf-8")
+        constants_js = (JS_DIR / "constants.js").read_text(encoding="utf-8")
+
+        # The old standalone Audio & Track Defaults panel is gone; one merged panel remains.
+        assert "<!-- Section 2B: Audio & Track Defaults -->" not in html
+        assert 'title: "Audio & Track Defaults"' not in constants_js
+        assert 'title: "Sound System & Defaults"' in constants_js
+        assert html.count("Sound System &amp; Defaults") >= 2
+        assert "Preferred Conversion Target" not in html
+
+        # Three human-ordered blocks: system -> derived defaults -> naming.
+        sec_start = html.index("<!-- Section 2A: Sound System & Defaults")
+        sec_end = html.index("<!-- Section 3: Output, Metadata & Safety -->", sec_start)
+        block = html[sec_start:sec_end]
+        assert block.index("1 · Your System") < block.index("2 · What We'll Do")
+        assert block.index("2 · What We'll Do") < block.index("Default Target Codec")
+        assert block.index("Default Target Codec") < block.index("Default Audio Quality")
+        assert block.index("Default Audio Quality") < block.index("settingsAudioOutcomeSummary")
+        assert block.index("settingsAudioOutcomeSummary") < block.index("3 · Naming")
+
+        # Derived source + conflict warning are surfaced, not silently reconciled.
+        assert 'x-text="settingsAudioFormatSourceLabel"' in block
+        assert 'x-text="settingsProfileSupportedSummary"' in block
+        assert 'x-text="settingsProfileChannelsLabel"' in block
+        assert 'x-show="defaultAudioCodecProfileConflict"' in block
+        assert "Use" in block and "instead" in block
+
+    def test_derived_audio_defaults_source_conflict_and_outcome_summary(self) -> None:
+        script = f"""
+        const fs = require("fs");
+        const vm = require("vm");
+        const ctx = {{
+          console, setTimeout, clearTimeout,
+          setInterval: () => 1, clearInterval: () => {{}},
+          URL, URLSearchParams, AbortController,
+          EventSource: function() {{ this.addEventListener = () => {{}}; this.close = () => {{}}; }},
+          localStorage: {{ getItem: () => null, setItem: () => {{}} }},
+          location: {{ hash: "#/library", origin: "http://localhost" }},
+          history: {{ replaceState: () => {{}} }},
+          document: {{ visibilityState: "visible", readyState: "loading", addEventListener: () => {{}} }},
+          addEventListener: () => {{}},
+          innerWidth: 1280, innerHeight: 800,
+          fetch: async () => ({{ ok: true, status: 200, json: async () => ({{}}) }}),
+        }};
+        ctx.window = ctx; ctx.globalThis = ctx;
+        vm.createContext(ctx);
+        for (const f of [
+          "constants.js", "formatters.js", "api.js", "folder_tree.js",
+          "playback_profile.js", "editor.js", "batch.js", "pull_refresh.js",
+          "toast_stack.js", "library_return.js", "app.js"
+        ]) {{
+          vm.runInContext(fs.readFileSync({json.dumps(str(JS_DIR))} + "/" + f, "utf8"), ctx, {{ filename: f }});
+        }}
+
+        (async () => {{
+          const app = ctx.mkvForgeApp();
+          const C = ctx.MKVForgeConstants;
+          const defaults = ctx.MKVForgeConstants.DEFAULT_USER_SETTINGS;
+
+          // Neutral + auto = app default, no profile conflict.
+          app.userSettings = {{ ...defaults, default_audio_codec: "auto", playback_profile_preset: "neutral" }};
+          const neutralSource = app.settingsAudioFormatSourceLabel;
+          const neutralConflict = app.defaultAudioCodecProfileConflict;
+
+          // eARC AVR + auto = derived from the system profile.
+          app.userSettings = {{
+            ...defaults,
+            default_audio_codec: "auto",
+            playback_profile_preset: "earc_avr",
+          }};
+          const profileSource = app.settingsAudioFormatSourceLabel;
+          const profileConflict = app.defaultAudioCodecProfileConflict;
+          const profileSummary = app.settingsAudioOutcomeSummary;
+
+          // Optical + explicit Opus = conflict with an actionable suggestion.
+          const opticalProfile = {{
+            playback_profile_preset: "optical_legacy",
+            playback_supported_codecs: ["ac3", "aac_20"],
+            playback_max_channels: 6,
+            playback_preferred_codec: "ac3",
+          }};
+          app.userSettings = {{
+            ...defaults,
+            ...opticalProfile,
+            default_audio_codec: "opus",
+          }};
+          const explicitSource = app.settingsAudioFormatSourceLabel;
+          const opusConflict = app.defaultAudioCodecProfileConflict;
+
+          // Optical + explicit AC-3 = supported, no warning.
+          app.userSettings = {{
+            ...defaults,
+            ...opticalProfile,
+            default_audio_codec: "ac3",
+          }};
+          const ac3Conflict = app.defaultAudioCodecProfileConflict;
+
+          // Legacy deep link normalizes to the merged section.
+          const normalizedLegacy = app._normalizeSettingsSection(
+            C.SETTINGS_SECTIONS.AUDIO_TRACKS
+          );
+          const remux = C.SETTINGS_CATEGORIES.find((c) => c.id === "remuxing");
+          const remuxSectionIds = remux.sections.map((s) => s.id);
+
+          console.log(JSON.stringify({{
+            neutralSource,
+            neutralConflict,
+            profileSource,
+            profileConflict,
+            profileSummary,
+            explicitSource,
+            opusConflict,
+            ac3Conflict,
+            normalizedLegacy,
+            remuxSectionIds,
+          }}));
+        }})();
+        """
+        out = _run_node_json(script)
+
+        assert out["neutralSource"] == "App default"
+        assert out["neutralConflict"] is None
+        assert out["profileSource"].startswith("From ")
+        assert out["profileConflict"] is None
+        assert "E-AC-3" in out["profileSummary"]
+        assert "High quality" in out["profileSummary"]
+        assert out["explicitSource"] == "Custom override"
+        assert out["opusConflict"] is not None
+        assert out["opusConflict"]["codec"] == "opus"
+        assert out["opusConflict"]["suggestedCodec"] == "ac3"
+        assert out["opusConflict"]["suggestedLabel"] == "AC-3"
+        assert out["ac3Conflict"] is None
+        assert out["normalizedLegacy"] == "playback_profile"
+        assert "audio_tracks" not in out["remuxSectionIds"]
+        assert "playback_profile" in out["remuxSectionIds"]

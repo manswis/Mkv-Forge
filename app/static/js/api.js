@@ -173,6 +173,9 @@
     const qs = new URLSearchParams();
     if (params.q && params.q.trim()) qs.set("q", params.q.trim());
     if (params.folder && params.folder.trim()) qs.set("folder", params.folder.trim());
+    if (params.focus_filepath && params.focus_filepath.trim()) {
+      qs.set("focus_filepath", params.focus_filepath.trim());
+    }
     if (params.audio_type && params.audio_type.trim()) {
       qs.set("audio_type", params.audio_type.trim());
     }

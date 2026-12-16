@@ -201,6 +201,21 @@
     return folderOf(useOutput ? job.output_filepath : job.filepath);
   }
 
+  function resolveJobFocusPath(job) {
+    if (!job || typeof job !== "object") return "";
+    const completedStatus =
+      (global.MKVForgeConstants &&
+        global.MKVForgeConstants.STATUSES &&
+        global.MKVForgeConstants.STATUSES.COMPLETED) ||
+      "completed";
+    const useOutput =
+      job.status === completedStatus &&
+      typeof job.output_filepath === "string" &&
+      job.output_filepath.trim().length > 0;
+    const path = useOutput ? job.output_filepath : job.filepath;
+    return typeof path === "string" ? path.trim() : "";
+  }
+
   function resolveFileFolder(file) {
     if (!file || typeof file !== "object") return "/";
     if (typeof file.folder === "string") {
@@ -287,6 +302,7 @@
     basenameOf,
     folderOf,
     resolveJobFolder,
+    resolveJobFocusPath,
     resolveFileFolder,
     fileExtensionLabel,
     videoCodecTooltip,

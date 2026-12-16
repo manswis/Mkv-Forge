@@ -189,7 +189,7 @@ class TestIndexHtmlStructure:
         input_css = (
             INDEX_HTML_PATH.parents[2] / "frontend" / "input.css"
         ).read_text(encoding="utf-8")
-        assert "/static/css/app.css?v=0.1.0-p19.13" in html
+        assert "/static/css/app.css?v=0.1.0-p19.14" in html
         assert "/static/js/constants.js?v=0.1.0-p19.29" in html
         assert "/static/js/api.js?v=0.1.0-p19.23" in html
         assert "/static/js/chapters.js?v=0.1.0-p19.2" in html
@@ -205,7 +205,7 @@ class TestIndexHtmlStructure:
         assert "/static/js/formatters.js?v=0.1.0-p19.9" in html
         assert "/static/js/playback_profile.js?v=0.1.0-p18.23" in html
         assert "/static/js/editor.js?v=0.1.0-p19.16" in html
-        assert "/static/js/app.js?v=0.1.0-p19.32" in html
+        assert "/static/js/app.js?v=0.1.0-p19.34" in html
         assert "/static/js/batch.js?v=0.1.0-p19.15" in html
         assert html.index(
             "/static/js/upload_controller.js") < html.index("/static/js/app.js")
@@ -624,7 +624,7 @@ class TestIndexHtmlStructure:
         assert 'x-text="editorBackLabel"' not in ed_block
         assert 'x-show="editorDiscardConfirmOpen"' in html
         discard_idx = html.index('x-show="editorDiscardConfirmOpen"')
-        discard_block = html[discard_idx : discard_idx + 2200]
+        discard_block = html[discard_idx : discard_idx + 2600]
         assert "z-[55]" in discard_block
         assert 'role="alertdialog"' in discard_block
         assert "cancelDiscardEditorChanges()" in discard_block

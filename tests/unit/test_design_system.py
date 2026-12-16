@@ -130,6 +130,7 @@ class TestDesignSystemTokensAndPrimitives:
             ".ui-menu-item-active",
             ".ui-menu-item-danger",
             ".ui-menu-divider",
+            ".ui-skip-link",
         )
         for selector in required_primitives:
             assert selector in input_css, f"Missing primitive in input.css: {selector}"
@@ -583,15 +584,25 @@ class TestDesignSystemTokensAndPrimitives:
         p_media_only = lib_sec_block.index("Show Media Files Only")
         assert p_view < p_layout < p_cover < p_vmeta < p_page < p_media_only
 
-        # 3. Audio & Track Defaults puts Preferred Track Language first
-        audio_sec_start = html.index("<!-- Section 2B: Audio & Track Defaults -->")
+        # 3. Sound System & Defaults merges the old Audio & Track Defaults section:
+        #    system profile -> derived audio defaults -> naming/language, in that order.
+        audio_sec_start = html.index("<!-- Section 2A: Sound System & Defaults")
         out_sec_start = html.index("<!-- Section 3: Output, Metadata & Safety -->", audio_sec_start)
         audio_sec_block = html[audio_sec_start:out_sec_start]
+        assert "<!-- Section 2B: Audio & Track Defaults -->" not in html
+        assert audio_sec_block.index("1 · Your System") < audio_sec_block.index(
+            "2 · What We'll Do"
+        )
         assert (
-            audio_sec_block.index("Preferred Track Language")
-            < audio_sec_block.index("Default Target Codec")
+            audio_sec_block.index("Default Target Codec")
             < audio_sec_block.index("Default Audio Quality")
-            < audio_sec_block.index("Smart Fill Track Format")
+            < audio_sec_block.index("settingsAudioOutcomeSummary")
+        )
+        assert audio_sec_block.index("3 · Naming") < audio_sec_block.index(
+            "Preferred Track Language"
+        )
+        assert audio_sec_block.index("Preferred Track Language") < audio_sec_block.index(
+            "Smart Fill Track Format"
         )
 
         # 4. Output, Metadata & Safety is split into two labeled cards
@@ -600,3 +611,34 @@ class TestDesignSystemTokensAndPrimitives:
         assert "Remux Output &amp; Metadata Cleanup" in out_sec_block
         assert "Safety &amp; Confirmation Prompts" in out_sec_block
         assert out_sec_block.count("ui-list-group") == 2
+
+    def test_automation_settings_section_is_grouped_under_media_and_remuxing(self) -> None:
+        html = (ROOT_DIR / "app" / "static" / "index.html").read_text(encoding="utf-8")
+        constants_js = (ROOT_DIR / "app" / "static" / "js" / "constants.js").read_text(encoding="utf-8")
+
+        # Sidebar metadata: Automation follows Templates inside Media & Remuxing.
+        remux_start = constants_js.index('id: "remuxing"')
+        storage_start = constants_js.index('id: "storage"', remux_start)
+        legal_start = constants_js.index('id: "legal"', storage_start)
+        remux_block = constants_js[remux_start:storage_start]
+        storage_block = constants_js[storage_start:legal_start]
+        assert remux_block.index('id: "templates"') < remux_block.index('id: "automation"')
+        assert 'id: "automation"' in remux_block
+        assert 'id: "automation"' not in storage_block
+
+        # Settings DOM: Automation panel lives under CATEGORY 2, after Templates,
+        # and the category visibility bindings follow the same grouping.
+        cat2_start = html.index("<!-- CATEGORY 2: MEDIA & REMUXING")
+        cat3_start = html.index("<!-- CATEGORY 3: STORAGE & SYSTEM")
+        media_block = html[cat2_start:cat3_start]
+        storage_block = html[cat3_start:html.index("<!-- CATEGORY 4: ABOUT & LEGAL TERMS", cat3_start)]
+        templates_pos = media_block.index("<!-- Section 2D: Reusable Processing Templates")
+        automation_pos = media_block.index("<!-- Section 2E: Watch-Folder Auto-Processing (Inbox Rules) -->")
+        assert templates_pos < automation_pos
+        assert ">Watch-Folder Auto-Processing</h2>" in media_block
+        assert "C.SETTINGS_SECTIONS.AUTOMATION" in media_block
+        assert "C.SETTINGS_SECTIONS.AUTOMATION" not in storage_block
+        assert (
+            "activeSettingsSection === C.SETTINGS_SECTIONS.TEMPLATES || activeSettingsSection === C.SETTINGS_SECTIONS.AUTOMATION"
+            in media_block
+        )

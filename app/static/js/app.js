@@ -5,6 +5,7 @@
   const Api = global.MKVForgeApi;
   const Fmt = global.MKVForgeFormatters;
   const Ed = global.MKVForgeEditor;
+  const FocusManager = global.MKVForgeFocusManager || null;
   const Ch = global.MKVForgeChapters || null;
   const ChCtrl = global.MKVForgeChaptersController || {
     createMethods: () => ({}),
@@ -747,6 +748,7 @@
       sortOrder: C.SORT_ORDERS.ASC,
       page: C.PAGINATION.DEFAULT_PAGE,
       limit: C.PAGINATION.DEFAULT_LIMIT,
+      highlightedFileId: null,
       rescanningIds: {},
       thumbLoadErrors: {},
       otherThumbLoadErrors: {},
@@ -754,6 +756,10 @@
       _libraryRequestSeq: 0,
       _loadedLibraryFolderScope: null,
       _libraryChangedTimer: null,
+      _pendingLibraryFocus: null,
+      _pendingFileFocusId: null,
+      _fileFocusTimer: null,
+      _jobFolderNavSeq: 0,
 
       // File Editor state (Screen 3: #/files/{id})
       editorFileId: null,
@@ -919,6 +925,7 @@
       _hiddenCloseTimer: null,
       _libraryAbortController: null,
       _mobileNav: null,
+      _focusManager: null,
       _mobileNavSyncQueued: false,
       _lastHandledNavHash: "",
       _missingFolderFallbackOrigin: null,
@@ -930,6 +937,19 @@
         this._mobileNav = NavHistory
           ? NavHistory.createMobileNavManager({ win: window })
           : null;
+        if (
+          FocusManager &&
+          !this._focusManager &&
+          typeof document !== "undefined" &&
+          document &&
+          typeof document.querySelectorAll === "function"
+        ) {
+          try {
+            this._focusManager = FocusManager.install({ document, window });
+          } catch (_err) {
+            this._focusManager = null;
+          }
+        }
         this._applyHashState(window.location.hash, false);
         if (!window.location.hash) {
           this._syncUrlHash(true);
@@ -1157,6 +1177,31 @@
         this.bootstrapSessionAndData();
       },
 
+      skipToMain(event) {
+        if (event && typeof event.preventDefault === "function") {
+          event.preventDefault();
+        }
+        if (
+          typeof document === "undefined" ||
+          !document ||
+          typeof document.getElementById !== "function"
+        ) {
+          return;
+        }
+        const target = document.getElementById("main-content");
+        if (!target) return;
+        if (
+          typeof target.hasAttribute === "function" &&
+          typeof target.setAttribute === "function" &&
+          !target.hasAttribute("tabindex")
+        ) {
+          target.setAttribute("tabindex", "-1");
+        }
+        if (typeof target.focus === "function") {
+          target.focus();
+        }
+      },
+
       get isLoginRequired() {
         return (
           this.authReady &&
@@ -1193,6 +1238,26 @@
             p.preset !== "neutral" &&
             (p.preset !== "custom" || p.supportedCodecs.length > 0)
         );
+      },
+
+      get settingsProfileShortLabel() {
+        const profile = this.activePlaybackProfile;
+        const presetObj = PP.getPresetById(profile.preset);
+        if (presetObj) return presetObj.shortLabel;
+        if (profile.preset === "custom") {
+          return `Custom (${PP.formatChannelCapLabel(profile.maxChannels)})`;
+        }
+        return "No system selected";
+      },
+
+      get settingsProfileSupportedSummary() {
+        return PP.formatSupportedCodecSummary(
+          this.activePlaybackProfile.supportedCodecs
+        );
+      },
+
+      get settingsProfileChannelsLabel() {
+        return PP.formatChannelCapLabel(this.activePlaybackProfile.maxChannels);
       },
 
       get isLocalAuthEnabled() {
@@ -3159,6 +3224,10 @@
         this.editor.advancedOpen = willOpen;
         if (!willOpen) return;
 
+        this._scrollEditorAdvancedIntoView();
+      },
+
+      _scrollEditorAdvancedIntoView() {
         const scrollIntoView = () => {
           const refs = this.$refs || {};
           this._scrollElementIntoModalView(
@@ -3814,12 +3883,24 @@
         return Boolean(this.settingsModalOpen || this.route === C.ROUTES.SETTINGS);
       },
 
+      _normalizeSettingsSection(sectionId) {
+        if (!sectionId) return sectionId;
+        const legacyAudioSection =
+          C.SETTINGS_SECTIONS && C.SETTINGS_SECTIONS.AUDIO_TRACKS;
+        if (legacyAudioSection && sectionId === legacyAudioSection) {
+          return C.SETTINGS_SECTIONS.PLAYBACK_PROFILE;
+        }
+        return sectionId;
+      },
+
       openSettings(sectionId = null) {
         this.scanMenuOpen = false;
         this.folderBarMenuOpen = false;
         this.bulkActionsMenuOpen = false;
         this.closeContextMenu();
-        const nextSection = sectionId || C.SETTINGS_SECTIONS.APPEARANCE;
+        const nextSection = this._normalizeSettingsSection(
+          sectionId || C.SETTINGS_SECTIONS.APPEARANCE
+        );
         this.activeSettingsSection = nextSection;
         this.mobileSettingsSection = nextSection;
         this.settingsModalOpen = true;
@@ -3846,17 +3927,19 @@
 
       selectWebSettingsSection(sectionId) {
         if (!sectionId) return;
-        this.activeSettingsSection = sectionId;
-        this.mobileSettingsSection = sectionId;
+        const normalized = this._normalizeSettingsSection(sectionId);
+        this.activeSettingsSection = normalized;
+        this.mobileSettingsSection = normalized;
       },
 
       toggleMobileSettingsSection(sectionId) {
         if (!sectionId) return;
-        if (this.mobileSettingsSection === sectionId) {
+        const normalized = this._normalizeSettingsSection(sectionId);
+        if (this.mobileSettingsSection === normalized) {
           this.mobileSettingsSection = null;
         } else {
-          this.mobileSettingsSection = sectionId;
-          this.activeSettingsSection = sectionId;
+          this.mobileSettingsSection = normalized;
+          this.activeSettingsSection = normalized;
         }
       },
 
@@ -3984,6 +4067,47 @@
           }
         };
 
+        if (typeof this.$nextTick === "function") {
+          this.$nextTick(scheduleFrame);
+        } else {
+          scheduleFrame();
+        }
+      },
+
+      _scheduleLibraryFileFocus(fileId) {
+        const targetId = Number(fileId);
+        if (!targetId) return;
+        const runFocus = () => {
+          if (this.route !== C.ROUTES.LIBRARY) return;
+          const root = typeof document !== "undefined" ? document : null;
+          if (!root || typeof root.querySelectorAll !== "function") return;
+          const matches = Array.from(
+            root.querySelectorAll(`[data-file-id="${targetId}"]`)
+          );
+          const target =
+            matches.find((el) => el && el.offsetParent !== null) ||
+            matches[0] ||
+            null;
+          if (!target) return;
+          if (typeof target.scrollIntoView === "function") {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          this.highlightedFileId = targetId;
+          if (this._fileFocusTimer !== null) {
+            clearTimeout(this._fileFocusTimer);
+          }
+          this._fileFocusTimer = setTimeout(() => {
+            this.highlightedFileId = null;
+            this._fileFocusTimer = null;
+          }, 2600);
+        };
+        const scheduleFrame = () => {
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(runFocus);
+          } else {
+            setTimeout(runFocus, 0);
+          }
+        };
         if (typeof this.$nextTick === "function") {
           this.$nextTick(scheduleFrame);
         } else {
@@ -4571,13 +4695,38 @@
         }
       },
 
-      openJobFolder(job) {
+      async openJobFolder(job) {
         if (!job) return;
         const targetFolder = Fmt.resolveJobFolder(job);
+        const focusFilepath = Fmt.resolveJobFocusPath(job);
+        const navSeq = ++this._jobFolderNavSeq;
+        if (focusFilepath) {
+          try {
+            const check = await Api.listFiles({
+              folder: targetFolder,
+              focus_filepath: focusFilepath,
+              page: C.PAGINATION.DEFAULT_PAGE,
+              limit: 1,
+            });
+            if (navSeq !== this._jobFolderNavSeq) return;
+            if (!Number(check && check.focus_file_id)) {
+              this.showToast("File was deleted or moved.", "error");
+              return;
+            }
+          } catch (err) {
+            if (navSeq !== this._jobFolderNavSeq) return;
+            this.showToast(
+              (err && err.message) ||
+                "Could not verify the file — it may have been deleted or moved.",
+              "error"
+            );
+            return;
+          }
+        }
         if (this.jobsDrawerOpen) {
           this.closeJobsDrawer();
         }
-        this.openFolderInLibrary(targetFolder);
+        this.openFolderInLibrary(targetFolder, { focusFilepath });
       },
 
       openFileFolder(file) {
@@ -4601,11 +4750,21 @@
         this.openFolderInLibrary(targetFolder);
       },
 
-      openFolderInLibrary(folderPath) {
+      openFolderInLibrary(folderPath, { focusFilepath = null } = {}) {
         this.scanMenuOpen = false;
         this.closeContextMenu();
         this._clearLibraryReturnOrigin();
         this._missingFolderFallbackOrigin = null;
+        this._pendingFileFocusId = null;
+        this.highlightedFileId = null;
+        if (this._fileFocusTimer !== null) {
+          clearTimeout(this._fileFocusTimer);
+          this._fileFocusTimer = null;
+        }
+        this._pendingLibraryFocus =
+          typeof focusFilepath === "string" && focusFilepath.trim()
+            ? focusFilepath.trim().replace(/\\/g, "/")
+            : null;
         const normalized = FT.normalizeFolderPath(folderPath);
         this.libraryView = C.LIBRARY_VIEWS.DIR;
         try {
@@ -5569,6 +5728,58 @@
         return `Always defaults to ${resolvedLabel} in File Editor & Batch Studio (overrides Playback Profile).`;
       },
 
+      get isDefaultAudioCodecAuto() {
+        const value = String(
+          (this.userSettings && this.userSettings.default_audio_codec) || "auto"
+        ).toLowerCase();
+        return !(C.EDITOR.ALL_TARGET_CODECS || []).includes(value);
+      },
+
+      get settingsAudioFormatSourceLabel() {
+        if (!this.isDefaultAudioCodecAuto) return "Custom override";
+        if (this.isPlaybackProfileConfigured) {
+          return `From ${this.settingsProfileShortLabel}`;
+        }
+        return "App default";
+      },
+
+      get effectiveAudioQualityLabel() {
+        const tiers = C.SETTINGS_OPTIONS.AUDIO_QUALITY_TIERS || [];
+        const match = tiers.find((tier) => tier.id === this.effectiveAudioQuality);
+        return match ? match.label : "High";
+      },
+
+      get defaultAudioCodecProfileConflict() {
+        if (this.isDefaultAudioCodecAuto) return null;
+        if (!this.isPlaybackProfileConfigured) return null;
+        const profile = this.activePlaybackProfile;
+        const codec = String(
+          (this.userSettings && this.userSettings.default_audio_codec) || ""
+        ).toLowerCase();
+        if (!codec || PP.isCodecSupportedByProfile(profile, codec)) return null;
+        const suggestedCodec = profile.preferredCodec;
+        return {
+          codec,
+          codecLabel: Ed.getCodecMeta(codec).displayLabel || codec.toUpperCase(),
+          profileLabel: this.settingsProfileShortLabel,
+          suggestedCodec,
+          suggestedLabel:
+            Ed.getCodecMeta(suggestedCodec).displayLabel ||
+            String(suggestedCodec || "").toUpperCase(),
+        };
+      },
+
+      get settingsAudioOutcomeSummary() {
+        const meta = Ed.getCodecMeta(this.resolvedDefaultAudioCodec);
+        const codecLabel =
+          meta.displayLabel || meta.label || String(this.resolvedDefaultAudioCodec).toUpperCase();
+        const source = this.settingsAudioFormatSourceLabel;
+        if (meta.isLossless) {
+          return `New files are converted to ${codecLabel} (lossless) · source: ${source}.`;
+        }
+        return `New files are converted to ${codecLabel} at ${this.effectiveAudioQualityLabel} quality · source: ${source}.`;
+      },
+
       get audioQualityReadout() {
         return Ed.formatQualityBitrateReadout(
           this.resolvedDefaultAudioCodec,
@@ -6039,6 +6250,9 @@
         const queryText = String(this.searchQuery || "").trim();
         const isSearching = Boolean(queryText);
         const includeFolderScope = this.isDirView && !isSearching;
+        const focusFilepath = includeFolderScope
+          ? this._pendingLibraryFocus || ""
+          : "";
         // Search always runs recursively from root (/), and All Files is always root (/).
         const activeFolder = includeFolderScope
           ? FT.normalizeFolderPath(this.currentDir)
@@ -6070,6 +6284,7 @@
             {
               q: queryText,
               folder: activeFolder,
+              focus_filepath: focusFilepath,
               audio_type: this.audioType,
               audio_codec: this.audioCodec,
               video_codec: this.videoCodec,
@@ -6097,6 +6312,7 @@
             FT.normalizeFolderPath(this.currentDir) !== C.FOLDER_TREE.ROOT_PATH
           ) {
             this._pendingLibraryReload = false;
+            this._pendingLibraryFocus = null;
             if (!this._missingFolderFallbackOrigin) {
               this._missingFolderFallbackOrigin = FT.normalizeFolderPath(this.currentDir);
             }
@@ -6116,6 +6332,17 @@
 
           this.appliedSearchQuery = queryText;
           this._loadedLibraryFolderScope = targetScopeKey;
+          if (focusFilepath) {
+            this._pendingLibraryFocus = null;
+            const focusId = Number(data.focus_file_id) || null;
+            if (focusId) {
+              this.page = Number(data.page) || this.page;
+              this._pendingFileFocusId = focusId;
+              this._syncUrlHash(true);
+            } else if (data.folder_exists !== false) {
+              this.showToast("File was deleted or moved.", "error");
+            }
+          }
           this.files = data.items || [];
           if (preserveSelection && this.selectedFileIds.length > 0) {
             const visibleIds = new Set(this.files.map((item) => item.id));
@@ -6157,6 +6384,11 @@
           }
           if (reqSeq === this._libraryRequestSeq) {
             this.libraryLoading = false;
+            if (this._pendingFileFocusId) {
+              const focusId = this._pendingFileFocusId;
+              this._pendingFileFocusId = null;
+              this._scheduleLibraryFileFocus(focusId);
+            }
             if (this._pendingLibraryReload && this.route === C.ROUTES.LIBRARY) {
               this._pendingLibraryReload = false;
               this.loadLibrary({ preserveSelection: true });

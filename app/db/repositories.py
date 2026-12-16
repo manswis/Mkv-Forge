@@ -936,6 +936,81 @@ class MediaFileRepository:
 
         return [dict(row) for row in rows], total
 
+    def locate_file_position(
+        self,
+        *,
+        filepath: str,
+        folder: str,
+        q: str | None = None,
+        audio_type: str | None = None,
+        audio_codec: str | None = None,
+        video_codec: str | None = None,
+        resolution: str | None = None,
+        dynamic_range: str | None = None,
+        audio_channels: str | None = None,
+        audio_language: str | None = None,
+        no_subtitles: bool = False,
+        aac51_only: bool = False,
+        aac51: bool = False,
+        has_metadata: bool = False,
+        no_dolby: bool = False,
+        sort: str = AppConstants.DEFAULT_SORT_FIELD,
+        order: str = AppConstants.DEFAULT_SORT_ORDER,
+    ) -> tuple[int, int] | None:
+        """Return ``(file_id, zero_based_index)`` for ``filepath`` in a filtered view.
+
+        The index uses the exact same ORDER BY as :meth:`list_files`, so a caller
+        can jump straight to the page containing the file instead of walking
+        pages until it appears.
+        """
+        sort_col = (
+            sort
+            if sort in AppConstants.ALLOWED_SORT_FIELDS
+            else AppConstants.DEFAULT_SORT_FIELD
+        )
+        sort_dir = (
+            order.upper()
+            if order.lower() in AppConstants.ALLOWED_SORT_ORDERS
+            else AppConstants.DEFAULT_SORT_ORDER.upper()
+        )
+        where_sql, params = self._build_filter_where(
+            q=q,
+            folder=folder,
+            audio_type=audio_type,
+            audio_codec=audio_codec,
+            video_codec=video_codec,
+            resolution=resolution,
+            dynamic_range=dynamic_range,
+            audio_channels=audio_channels,
+            audio_language=audio_language,
+            no_subtitles=no_subtitles,
+            aac51_only=aac51_only,
+            aac51=aac51,
+            has_metadata=has_metadata,
+            no_dolby=no_dolby,
+        )
+        if not where_sql:
+            return None
+        with self._db.connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT id, row_index
+                FROM (
+                    SELECT id, filepath,
+                           ROW_NUMBER() OVER (
+                               ORDER BY {sort_col} COLLATE NOCASE {sort_dir}, id ASC
+                           ) - 1 AS row_index
+                    FROM media_files
+                    {where_sql}
+                )
+                WHERE filepath = ?
+                """,
+                [*params, filepath],
+            ).fetchone()
+        if row is None:
+            return None
+        return int(row["id"]), int(row["row_index"])
+
     def list_folders(
         self,
         *,

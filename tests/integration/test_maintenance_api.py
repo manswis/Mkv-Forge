@@ -140,7 +140,7 @@ class TestPhase11SettingsAndMaintenanceApi:
         assert 'aria-label="Refresh settings and diagnostics"' not in html
         assert "selectWebSettingsSection(sec.id)" in html
         assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.APPEARANCE)" in html
-        assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.AUDIO_TRACKS)" in html
+        assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.PLAYBACK_PROFILE)" in html
         assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.OUTPUT_METADATA)" in html
         assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.MAINTENANCE)" in html
         assert "toggleMobileSettingsSection(C.SETTINGS_SECTIONS.AUTO_CLEANUP)" in html

@@ -64,7 +64,12 @@ from app.services.scanner import (
     probe_container_tags_with_ffprobe,
 )
 from app.services.watcher import LibraryWatcher
-from app.utils.paths import PathSafetyError, safe_resolve_path, to_relative_storage_path
+from app.utils.paths import (
+    PathSafetyError,
+    normalize_storage_filepath,
+    safe_resolve_path,
+    to_relative_storage_path,
+)
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 logger = logging.getLogger(__name__)
@@ -265,6 +270,7 @@ def _load_library_queries(
     *,
     q: str | None,
     folder: str | None,
+    focus_filepath: str | None = None,
     audio_type: str | None,
     audio_codec: str | None,
     video_codec: str | None,
@@ -290,8 +296,38 @@ def _load_library_queries(
     list[dict[str, Any]],
     dict[str, int],
     dict[str, int],
+    int,
+    int | None,
+    int | None,
 ]:
     """Execute all Library SQLite read queries in a single worker-thread call."""
+    focus_file_id: int | None = None
+    focus_index: int | None = None
+    effective_page = page
+    if focus_filepath and folder and not needs_conversion:
+        located = media_repo.locate_file_position(
+            filepath=focus_filepath,
+            folder=folder,
+            q=q,
+            audio_type=audio_type,
+            audio_codec=audio_codec,
+            video_codec=video_codec,
+            resolution=resolution,
+            dynamic_range=dynamic_range,
+            audio_channels=audio_channels,
+            audio_language=audio_language,
+            no_subtitles=no_subtitles,
+            aac51_only=aac51_only,
+            aac51=aac51,
+            has_metadata=has_metadata,
+            no_dolby=no_dolby,
+            sort=sort,
+            order=order,
+        )
+        if located is not None:
+            focus_file_id, focus_index = located
+            effective_page = (focus_index // max(1, limit)) + 1
+
     rows, total = media_repo.list_files(
         q=q,
         folder=folder,
@@ -311,7 +347,7 @@ def _load_library_queries(
         playback_profile=playback_profile,
         sort=sort,
         order=order,
-        page=page,
+        page=effective_page,
         limit=limit,
     )
     folders = media_repo.list_folders(
@@ -362,7 +398,17 @@ def _load_library_queries(
         playback_profile=playback_profile,
     )
     folder_counts = media_repo.get_folder_file_counts()
-    return rows, total, folders, audio_facets_raw, workflow_counts, folder_counts
+    return (
+        rows,
+        total,
+        folders,
+        audio_facets_raw,
+        workflow_counts,
+        folder_counts,
+        effective_page,
+        focus_file_id,
+        focus_index,
+    )
 
 
 @router.get("", response_model=MediaFileListResponse)
@@ -370,6 +416,7 @@ async def list_files(
     request: Request,
     q: str | None = Query(default=None),
     folder: str | None = Query(default=None),
+    focus_filepath: str | None = Query(default=None),
     audio_type: str | None = Query(default=None),
     audio_codec: str | None = Query(default=None),
     video_codec: str | None = Query(default=None),
@@ -423,6 +470,9 @@ async def list_files(
         )
 
     has_folder_scope = bool(folder is not None and folder.strip())
+    focus_path = normalize_storage_filepath(
+        focus_filepath or "", storage_dir
+    ) or None
     if has_folder_scope:
         assert folder is not None
         t_rec = time.perf_counter()
@@ -539,11 +589,15 @@ async def list_files(
         audio_facets_raw,
         workflow_counts,
         folder_counts,
+        effective_page,
+        focus_file_id,
+        focus_index,
     ) = await asyncio.to_thread(
         _load_library_queries,
         media_repo,
         q=q,
         folder=folder,
+        focus_filepath=focus_path,
         audio_type=audio_type,
         audio_codec=audio_codec,
         video_codec=video_codec,
@@ -590,10 +644,12 @@ async def list_files(
             for row in rows
         ],
         total=total,
-        page=page,
+        page=effective_page,
         limit=limit,
         total_pages=total_pages,
         folders=folders,
+        focus_file_id=focus_file_id,
+        focus_index=focus_index,
         audio_types=[entry.label for entry in audio_facets],
         facets=LibraryFacets(
             aac51_only=workflow_counts["aac51_only"],
